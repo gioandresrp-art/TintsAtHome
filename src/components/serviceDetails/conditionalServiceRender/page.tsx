@@ -30,6 +30,7 @@ export default function ServiceDetails() {
       titleId={currentService.title}
       buttonId="block.model3d.square.button"
       modelSrc={currentService.threeDModel || ""}
+      fallbackImage={currentService.image}
       tintName={!isPPF ? tintName : undefined}>
       {isPPF ? <PpfAccordion /> : <TintAccordion />}
     </Model3d>

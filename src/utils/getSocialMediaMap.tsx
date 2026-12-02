@@ -13,7 +13,7 @@ export const getSocialMediaMap = (): Record<
 > => ({
   whatsapp: {
     icon: <WhatsApp />,
-    target: "https://wa.me/3052409065",
+    target: "https://wa.me/13052409065",
   },
   phone: {
     icon: <Phone />,

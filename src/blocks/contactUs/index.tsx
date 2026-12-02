@@ -6,7 +6,7 @@ import { contactInfo, businessHours } from "@/constants";
 import { getSocialMediaMap } from "@/utils/getSocialMediaMap";
 import { scrollToView } from "@/utils/scrollToView";
 
-export const ContactUs = () => {
+export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
   const iconsInformation = getSocialMediaMap();
 
   return (
@@ -66,7 +66,7 @@ export const ContactUs = () => {
               </div>
             </div>
           </div>
-          <QuoteForm />
+          <QuoteForm key={quoteService} initialService={quoteService} />
         </div>
       </div>
     </section>

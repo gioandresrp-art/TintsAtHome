@@ -110,11 +110,23 @@ export const tintingServiceOptions = [
   { value: "Automotive Tinting", labelId: "quoteForm.service.automotive" },
   { value: "Residential Tinting", labelId: "quoteForm.service.residential" },
   { value: "Commercial Tinting", labelId: "quoteForm.service.commercial" },
+  { value: "Paint Protection Film", labelId: "block.services.card.title.ppf.1" },
+  { value: "Ceramic Coating", labelId: "block.services.card.title.ceramic.1" },
+  { value: "Car Wash", labelId: "block.carwash.title.2" },
 ];
+
+export const quoteServiceBySlug: Record<string, string> = {
+  "automotive-tinting": "Automotive Tinting",
+  "residential-tinting": "Residential Tinting",
+  "commercial-tinting": "Commercial Tinting",
+  "paint-protection-film": "Paint Protection Film",
+  "ceramic-coating": "Ceramic Coating",
+  carwash: "Car Wash",
+};
 
 export const detailingServiceOptions = [
   {
-    value: "quoteForm.fields.detailingServiceType.option.1",
+    value: "---",
     labelId: "quoteForm.fields.detailingServiceType.option.1",
   },
   {
@@ -197,7 +209,7 @@ export const footerInfo: FooterType[] = [
     items: [
       {
         text: "footer.title.3.description.1",
-        target: "https://wa.me/3052409065",
+        target: "https://wa.me/13052409065",
       },
       {
         text: "footer.title.3.description.2",

@@ -11,6 +11,7 @@ export function Model3d({
   titleId,
   buttonId,
   modelSrc,
+  fallbackImage,
   tintName,
   children,
 }: HeroSectionProps) {
@@ -51,9 +52,8 @@ export function Model3d({
             )}
             <ModelViewer
               src={modelSrc}
+              fallbackImage={fallbackImage}
               alt="3D Model"
-              auto-rotate={true}
-              camera-controls={true}
               className="h-[400px] lg:h-[700px] w-[300px] sm:w-[400px] md:w-[600px] lg:w-[700px] xl:w-[900px]"
             />
           </div>

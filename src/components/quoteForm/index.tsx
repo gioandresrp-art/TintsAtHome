@@ -1,73 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sendEmail } from "@/service/emailjs";
 import { Phone } from "@mui/icons-material";
 import { QuoteFormValues } from "@/types/globalTypes";
-import { FormattedMessage } from "react-intl";
-import { contactInfo, inputFields } from "@/constants";
+import { FormattedMessage, useIntl } from "react-intl";
+import { inputFields } from "@/constants";
 import { CustomButton } from "../customButton";
 import { scrollToView } from "@/utils/scrollToView";
 import { getSocialMediaMap } from "@/utils/getSocialMediaMap";
-export const QuoteForm = () => {
-  const iconsInformation = getSocialMediaMap();
-  // Initial form state
-  const [form, setForm] = useState<QuoteFormValues>({
+export const QuoteForm = ({
+  initialService = "Automotive Tinting",
+}: { initialService?: string }) => {
+  const { formatMessage } = useIntl();
+  const initialForm: QuoteFormValues = {
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
-    tintingService: "Automotive Tinting",
+    tintingService: initialService,
     detailingService: "---",
     message: "",
-  });
-  const [submitResult, setSubmitResult] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  };
+  const [form, setForm] = useState(initialForm);
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const submitting = useRef(false);
+  const isLoading = status === "loading";
+
+  const updateField = (name: string, value: string) => {
+    if (status === "success") submitting.current = false;
+    setForm((previous) => ({ ...previous, [name]: value }));
+    if (status === "success" || status === "error") setStatus("idle");
+  };
 
   // State handlers
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    updateField(e.target.name, e.target.value);
   };
 
   // Submit form through emailJs
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    window.dataLayer = window.dataLayer || [];
-    setIsLoading(true);
+    if (submitting.current || status === "success") return;
+    submitting.current = true;
+    setStatus("loading");
+    let event = "lead_form_success";
     try {
       await sendEmail(form);
-      // Push data to Google Tag Manager
-      window.dataLayer.push({
-        event: "lead_form_success",
-        userEmail: form.email,
-        userPhone: form.phone,
-      });
-      setSubmitResult(true);
-      setForm({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        tintingService: "Automotive Tinting",
-        detailingService: "---",
-        message: "",
-      });
-      setTimeout(() => {
-        setSubmitResult(false);
-      }, 20000);
-    } catch (error) {
-      console.error(error);
-      window.dataLayer.push({
-        event: "lead_form_error",
-        errorMessage: error || "Unknown error",
-      });
-      setSubmitResult(false);
-      setIsLoading(false);
-    } finally {
-      setIsLoading(false);
+      setForm(initialForm);
+      setStatus("success");
+    } catch {
+      event = "lead_form_error";
+      setStatus("error");
+      submitting.current = false;
     }
+    (window.dataLayer ??= []).push({ event });
   };
 
   return (
@@ -79,74 +68,80 @@ export const QuoteForm = () => {
         <FormattedMessage id="quoteForm.title.description" />
       </p>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        {inputFields.map((field) => (
-          <div key={field.id}>
-            <label
-              htmlFor={field.id}
-              className="block font-medium title-primary mb-1">
-              <FormattedMessage id={field.label} />
-            </label>
+      <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isLoading}>
+        <fieldset className="space-y-4" disabled={isLoading}>
+          {inputFields.map((field) => (
+            <div key={field.id}>
+              <label
+                htmlFor={field.id}
+                className="block font-medium title-primary mb-1">
+                <FormattedMessage id={field.label} />
+              </label>
 
-            {field.options ? (
-              <select
-                id={field.id}
-                name={field.id}
-                value={form[field.id]}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, [field.id]: e.target.value }))
-                }
-                className="w-full p-2 border border-gray-300 rounded-md">
-                {field.options?.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    <FormattedMessage id={option.labelId} />
-                  </option>
-                ))}
-              </select>
-            ) : field.multiline ? (
-              <textarea
-                id={field.id}
-                name={field.id}
-                rows={4}
-                value={form[field.id]}
-                onChange={handleChange}
-                className="w-full p-2 border border-gray-300 rounded-md"
-              />
-            ) : (
-              <input
-                type={field.type || "text"}
-                id={field.id}
-                name={field.id}
-                value={form[field.id]}
-                onChange={handleChange}
-                className="w-full p-2 border border-gray-300 rounded-md"
-                required
-              />
-            )}
-          </div>
-        ))}
+              {field.options ? (
+                <select
+                  id={field.id}
+                  name={field.id}
+                  value={form[field.id]}
+                  onChange={(e) =>
+                    updateField(field.id, e.target.value)
+                  }
+                  className="w-full p-2 border border-gray-300 rounded-md">
+                  {field.options?.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      <FormattedMessage id={option.labelId} />
+                    </option>
+                  ))}
+                </select>
+              ) : field.multiline ? (
+                <textarea
+                  id={field.id}
+                  name={field.id}
+                  rows={4}
+                  value={form[field.id]}
+                  onChange={handleChange}
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                />
+              ) : (
+                <input
+                  type={field.type || "text"}
+                  id={field.id}
+                  name={field.id}
+                  value={form[field.id]}
+                  onChange={handleChange}
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                  required
+                />
+              )}
+            </div>
+          ))}
+        </fieldset>
         <div className="w-full flex flex-row">
           <CustomButton
-            classes={`w-full ${submitResult ? "bg-green-400" : ""}`}
+            classes={`w-full ${status === "success" ? "bg-green-400" : ""}`}
             type="submit"
-            id={
-              submitResult
-                ? "quoteForm.submit.button.success"
-                : isLoading
-                ? "quoteForm.submit.button.loading"
-                : "quoteForm.submit.button"
-            }
-            disabled={submitResult}
+            id="quoteForm.submit.button"
+            disabled={isLoading || status === "success"}
           />
           <CustomButton
+            type="button"
+            ariaLabel={formatMessage({ id: "quoteForm.call" })}
             classes="w-25 bg-dark py-2 px-4 rounded-md transition-all duration-300 hover:scale-105 hover:shadow-lg active:scale-95 ml-2"
             icon={<Phone />}
             onClick={() =>
-              scrollToView(iconsInformation[contactInfo[1].type].target)
+              scrollToView(getSocialMediaMap().phone.target)
             }
           />
         </div>
       </form>
+      <p role="status" className="mt-2">
+        {(isLoading || status === "success") && (
+          <FormattedMessage id={`quoteForm.submit.button.${status}`} />
+        )}
+      </p>
+      <p role="alert">
+        {status === "error" && <FormattedMessage id="quoteForm.submit.error" />}
+      </p>
     </div>
   );
 };

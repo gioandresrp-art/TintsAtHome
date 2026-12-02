@@ -1,7 +1,7 @@
 import ServiceDetails from "@/components/serviceDetails/conditionalServiceRender/page";
 import { ContactUs } from "@/blocks/contactUs";
 import { FloatingButton } from "@/components/floatingButton";
-import { servicesArray, carWashIncludes } from "@/constants";
+import { servicesArray, carWashIncludes, quoteServiceBySlug } from "@/constants";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -23,7 +23,7 @@ export default async function ServicePage({ params }: Props) {
     <>
       <FloatingButton />
       <ServiceDetails />
-      <ContactUs />
+      <ContactUs quoteService={quoteServiceBySlug[slug]} />
     </>
   );
 }
