@@ -23,19 +23,21 @@
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-intl": "7.1.11",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "three": "0.172.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3",
-    "@tailwindcss/postcss": "^4.1.7",
+    "@tailwindcss/postcss": "4.1.18",
     "@types/node": "20",
     "@types/react": "19",
     "@types/react-dom": "19",
+    "@types/three": "0.172.0",
     "autoprefixer": "^10.4.21",
     "eslint": "9",
     "eslint-config-next": "15.5.29",
     "postcss": "^8.5.18",
-    "tailwindcss": "^4.1.7",
+    "tailwindcss": "4.1.18",
     "typescript": "5"
   },
   "overrides": {
@@ -45,8 +47,11 @@
     "cosmiconfig": {
       "yaml": "^1.10.3"
     },
-    "@tailwindcss/oxide": {
-      "tar": "7.5.21"
+    "minimatch@3": {
+      "brace-expansion": "1.1.22"
     }
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

@@ -1,10 +1,10 @@
+import { businessContact, contactOrder } from "@/businessContact";
 import {
   InputFieldConfig,
   TintLevelProps,
   AchievementProps,
   ContactInfoItems,
   ImagesProps,
-  FooterType,
   SocialMediaType,
   LegalTermsProps,
   CarWashContent,
@@ -161,67 +161,7 @@ export const inputFields: InputFieldConfig[] = [
   { id: "message", label: "quoteForm.fields.message", multiline: true },
 ];
 
-export const contactInfo: ContactInfoItems[] = [
-  {
-    text: "(305) 240-9065",
-    type: "whatsapp",
-  },
-  {
-    text: "(954) 676-4480",
-    type: "phone",
-  },
-  {
-    text: "tintsathome.miami@gmail.com",
-    type: "email",
-  },
-  {
-    text: "tintsathome_fl",
-    type: "instagram",
-  },
-  { text: "7301 NW 34th St, Miami, FL 33122", type: "location" },
-];
-
-export const businessHours: string[] = [
-  "block.contactUs.contactInfo.subtitle.schedule.1",
-  "block.contactUs.contactInfo.subtitle.schedule.2",
-];
-
-export const footerInfo: FooterType[] = [
-  {
-    title: "footer.title.1",
-    items: [
-      { text: "footer.title.1.description.1" },
-      { text: "footer.title.1.description.2" },
-      { text: "footer.title.1.description.3" },
-      { text: "footer.title.1.description.4" },
-    ],
-  },
-  {
-    title: "footer.title.2",
-    items: [
-      { text: "footer.title.2.description.1", target: "/terms-conditions" },
-      { text: "footer.title.2.description.2", target: "/refund-policy" },
-      { text: "footer.title.2.description.3", target: "/terms-conditions" },
-    ],
-  },
-  {
-    title: "footer.title.3",
-    items: [
-      {
-        text: "footer.title.3.description.1",
-        target: "https://wa.me/13052409065",
-      },
-      {
-        text: "footer.title.3.description.2",
-        target: "https://www.instagram.com/tintsathome_fl/",
-      },
-      {
-        text: "footer.title.3.description.3",
-        target: "https://www.instagram.com/tintsathome_fl/",
-      },
-    ],
-  },
-];
+export const contactInfo: ContactInfoItems[] = contactOrder.map(type => ({ type, text: businessContact[type].text }));
 
 export const socialMedia: SocialMediaType[] = [
   "whatsapp",
@@ -421,32 +361,27 @@ export const servicesArray: Service[] = [
     title: "block.services.card.title.car.1",
     image: "/services/tinting.webp",
     benefits: carBenefits,
-    threeDModel:
-      "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/g_wagon-Lng1Z2L9WuWNGZXVDsKZhcHQUlFf0o.glb",
   },
   {
     service: "paint-protection-film",
     title: "block.services.card.title.ppf.1",
     image: "/services/ppf.webp",
     benefits: ppfBenefits,
-    threeDModel:
-      "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/car/g_wagon_ppf.glb",
+    threeDModel: "/models/ppf-preview.glb",
   },
   {
     service: "residential-tinting",
     title: "block.services.card.title.house.1",
     image: "/services/servicesHouse.webp",
     benefits: houseBenefits,
-    threeDModel:
-      "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/house/house-GP4Zwy8YteIEFs1sAcyredbr91cvN9.glb",
+    threeDModel: "/models/residential-preview.glb",
   },
   {
     service: "commercial-tinting",
     title: "block.services.card.title.commercial.1",
     image: "/services/commercial.png",
     benefits: commercialBenefits,
-    threeDModel:
-      "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/commercial/commercialRed.glb",
+    threeDModel: "/models/commercial-preview.glb",
   },
 ];
 

@@ -8,6 +8,10 @@ export interface ModelViewerProps {
   cameraControls?: boolean;
   ar?: boolean;
   className: string;
+  studio?: boolean;
+  showroom?: boolean;
+  tintOpacity?: number;
+  orbit?: string;
 }
 
 export interface SwitchContextType {

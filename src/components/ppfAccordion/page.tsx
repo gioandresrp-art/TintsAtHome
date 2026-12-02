@@ -1,32 +1,30 @@
 "use client";
 
 import { ppfColors } from "@/constants";
-import { AccordionDetails } from "@mui/material";
-import { Accordion } from "@mui/material";
+import { useIntl } from "react-intl";
 import { rgbaToCss } from "@/utils/colorChange";
 import { usePPF } from "@/hooks/usePpf";
 
 export function PpfAccordion() {
   const { color, setColor } = usePPF();
+  const { formatMessage } = useIntl();
 
   return (
-    <Accordion className="border-b-1 border-gray-200 block">
-      <AccordionDetails>
-        <div className="grid grid-cols-10 xl:grid-cols-15 gap-2 place-items-center">
-          {ppfColors.map((rgba, idx) => (
-            <button
-              key={idx}
-              onClick={() => setColor(rgba)}
-              className={`h-8 w-8 rounded-full border-2 transition-all ${
-                JSON.stringify(color) === JSON.stringify(rgba)
-                  ? "border-[#E52323] scale-110"
-                  : "border-gray-300"
-              }`}
-              style={{ backgroundColor: rgbaToCss(rgba) }}
-            />
-          ))}
-        </div>
-      </AccordionDetails>
-    </Accordion>
+    <div className="grid gap-1 p-2 [grid-template-columns:repeat(auto-fit,minmax(44px,1fr))] place-items-center">
+      {ppfColors.map((rgba, index) => {
+        const isSelected = rgba.every((channel, i) => channel === color[i]);
+        return (
+          <button
+            key={index}
+            type="button"
+            aria-label={formatMessage({ id: "modelViewer.colorOption" }, { number: index + 1 })}
+            aria-pressed={isSelected}
+            onClick={() => setColor(rgba)}
+            className={`h-11 w-11 rounded-full border-2 transition-all ${isSelected ? "border-[#E52323] scale-110" : "border-gray-300"}`}
+            style={{ backgroundColor: rgbaToCss(rgba) }}
+          />
+        );
+      })}
+    </div>
   );
 }

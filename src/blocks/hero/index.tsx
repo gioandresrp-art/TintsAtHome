@@ -84,8 +84,8 @@ export const Model3D = () => {
               <ModelViewer
                 src={
                   !isActive
-                    ? "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/g_wagon-Lng1Z2L9WuWNGZXVDsKZhcHQUlFf0o.glb"
-                    : "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/car/g_wagon_ppf.glb"
+                    ? "/models/ppf-preview.glb"
+                    : "/models/ppf-preview.glb"
                 }
                 alt="Un modelo 3D"
                 fallbackImage={isActive ? "/services/ppf.webp" : "/services/tinting.webp"}

@@ -21,7 +21,9 @@ export const ChooseTInts = ({ children }: TintProps) => {
       {TintLevel.map(({ name, description, tone, opacity: itemOpacity }) => {
         const isActive = opacity === itemOpacity;
         return (
-          <div
+          <button
+            type="button"
+            aria-pressed={isActive}
             key={tone}
             className={`flex flex-row flex-shrink-0 justify-between p-3 mb-3 gap-2 rounded-lg border-2 cursor-pointer transition-all duration-300
                         ${
@@ -32,7 +34,7 @@ export const ChooseTInts = ({ children }: TintProps) => {
             onClick={HandelOpacity(itemOpacity, name, description)}
           >
             {children({ name, description, tone })}
-          </div>
+          </button>
         );
       })}
     </>

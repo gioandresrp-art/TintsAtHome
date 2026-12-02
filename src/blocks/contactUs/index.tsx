@@ -2,9 +2,11 @@
 
 import { QuoteForm } from "@/components/quoteForm";
 import { FormattedMessage } from "react-intl";
-import { contactInfo, businessHours } from "@/constants";
+import { contactInfo } from "@/constants";
+import { businessContact, businessHours } from "@/businessContact";
 import { getSocialMediaMap } from "@/utils/getSocialMediaMap";
-import { scrollToView } from "@/utils/scrollToView";
+
+const clickEvents = { phone: "phone_click", email: "email_click", whatsapp: "whatsapp_click", instagram: "social_click", location: "location_click" } as const;
 
 export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
   const iconsInformation = getSocialMediaMap();
@@ -42,7 +44,8 @@ export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
                 return (
                   <a
                     key={idx}
-                    onClick={() => scrollToView(contact.target)}
+                    href={businessContact[item.type].href}
+                    onClick={() => (window.dataLayer ??= []).push({ event: clickEvents[item.type] })}
                     className="flex items-center space-x-3 transition-transform duration-300 hover:translate-x-2">
                     <span className="text-[#E52323]">{contact.icon}</span>
                     <span className="paragraph-primary">{item.text}</span>

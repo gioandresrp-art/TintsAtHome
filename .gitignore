@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +44,6 @@ next-env.d.
 # models generated
 /public/car/
 /public/house/
+**/2025_volkswagen_jetta_sportline*.glb
+/public/models/honda_civic_2022*.glb
+/public/models/ford_f150_raptor_2021*.glb

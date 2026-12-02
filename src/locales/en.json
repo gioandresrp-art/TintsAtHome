@@ -132,6 +132,8 @@
   "quoteForm.submit.error": "We couldn't send your request. Please try again.",
   "quoteForm.call": "Call Tints At Home",
   "modelViewer.loading": "Loading 3D view…",
+  "modelViewer.colorOption": "Paint color {number}",
+  "modelViewer.retry": "Retry 3D view",
   "modelViewer.fallback": "3D view unavailable. Showing a service photo.",
   "footer.left.description": "Professional window tinting services for automotive and residential applications.",
   "footer.title.1": "Services",

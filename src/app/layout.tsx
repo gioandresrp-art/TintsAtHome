@@ -1,6 +1,11 @@
-import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./home.css";
+import "./home-studio.css";
+import { getPreferences } from "./preferences";
+import english from "@/locales/en.json";
+import spanish from "@/locales/es.json";
 import { TranslateProvider } from "@/provider/translate";
 import { Navbar } from "@/components/navbar";
 import { SwitchProvider } from "@/provider/switch";
@@ -10,15 +15,19 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { PPFProvider } from "@/context/ppf";
 
-export const viewport = {
-  themeColor: "#E52323",
+export const viewport: Viewport = {
+  themeColor: "#ED1C24",
+  viewportFit: "cover",
 };
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const montserrat = localFont({
+  src: "./fonts/montserrat-latin.woff2",
+  weight: "100 900",
   display: "swap",
 });
+
+const isStaging = process.env.TINTS_STAGING === "1" || process.env.VERCEL_ENV === "preview";
+const gtmId = isStaging ? process.env.TINTS_STAGING_GTM_ID?.trim() : "GTM-5X767H55";
 
 export const metadata: Metadata = {
   title: "Tints at Home | Window Tinting Experts",
@@ -37,33 +46,34 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
   manifest: "/manifest.json",
+  ...(isStaging && { robots: { index: false, follow: false } }),
   other: {
     "msapplication-TileColor": "#E52323",
-    "msapplication-config": "/browserconfig.xml",
-    "mask-icon": "/safari-pinned-tab.svg",
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, theme } = await getPreferences();
+  const messages = locale === "es" ? { ...english, ...spanish } : english;
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang={locale} data-theme={theme} className="scroll-smooth">
       <head>
-        <GoogleTagManager gtmId="GTM-5X767H55" />
+        {gtmId && <GoogleTagManager gtmId={gtmId} />}
       </head>
-      <body
-        className={`${montserrat.className} flex flex-col row items-center bg-[#F2F2F2] `}>
-        <TranslateProvider>
+      <body className={montserrat.className}>
+        <TranslateProvider locale={locale} messages={messages}>
           <SwitchProvider>
             <PPFProvider>
               <TintProvider>
-                <Navbar />
-                <div className="max-w-[2000px] w-full">{children}</div>
-                <Analytics />
-                <Footer />
+                <a className="site-skip" href="#main-content">{locale === "es" ? "Ir al contenido" : "Skip to content"}</a>
+                <Navbar locale={locale} theme={theme} />
+                <div id="main-content" tabIndex={-1} className="site-content">{children}</div>
+                {!isStaging && <Analytics />}
+                <Footer locale={locale} />
               </TintProvider>
             </PPFProvider>
           </SwitchProvider>

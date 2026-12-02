@@ -1,11 +1,20 @@
 "use client";
 
 import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { FormattedMessage } from "react-intl";
 import { CustomButton } from "../customButton";
 import { scrollToView } from "@/utils/scrollToView";
-import ModelViewer from "../modelViewer";
 import { HeroSectionProps } from "@/types/globalTypes";
+
+const ModelViewer = dynamic(() => import("../modelViewer"), {
+  ssr: false,
+  loading: () => (
+    <div role="status" className="flex h-[400px] w-[300px] items-center justify-center px-4 sm:w-[400px] md:w-[600px] lg:w-[700px] xl:w-[900px]">
+      <FormattedMessage id="modelViewer.loading" />
+    </div>
+  ),
+});
 
 export function Model3d({
   titleId,

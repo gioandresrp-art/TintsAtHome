@@ -6,6 +6,7 @@ import {
   LocationOn,
 } from "@mui/icons-material";
 import { SocialMediaType, SocialMediaItem } from "@/types/globalTypes";
+import { businessContact } from "@/businessContact";
 
 export const getSocialMediaMap = (): Record<
   SocialMediaType,
@@ -13,23 +14,22 @@ export const getSocialMediaMap = (): Record<
 > => ({
   whatsapp: {
     icon: <WhatsApp />,
-    target: "https://wa.me/13052409065",
+    target: businessContact.whatsapp.href,
   },
   phone: {
     icon: <Phone />,
-    target: "+1(954)676-4480",
+    target: businessContact.phone.target,
   },
   instagram: {
     icon: <Instagram />,
-    target: "https://www.instagram.com/tintsathome_fl/",
+    target: businessContact.instagram.href,
   },
   email: {
     icon: <Email />,
-    target: "tintsathome.miami@gmail.com",
+    target: businessContact.email.text,
   },
   location: {
     icon: <LocationOn />,
-    target:
-      "https://maps.app.goo.gl/Wt3YyfbVpFMDKKqcA",
+    target: businessContact.location.href,
   },
 });

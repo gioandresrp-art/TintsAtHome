@@ -3,6 +3,7 @@ import { Service } from "@/types/globalTypes";
 import { Card } from "@/components/card";
 import { CustomButton } from "@/components/customButton";
 import { scrollToView } from "@/utils/scrollToView";
+import Image from "next/image";
 
 export const ServiceBenefits = ({ service }: { service: Service }) => {
   return (
@@ -12,12 +13,12 @@ export const ServiceBenefits = ({ service }: { service: Service }) => {
           <h1 className="text-3xl md:text-5xl font-bold text-balance ">
             <FormattedMessage id={service.title} />
           </h1>
-          <p className="text-lg font-semibold text-[#E52323] pb-4">
+          {service.subtitle && <p className="text-lg font-semibold text-[#E52323] pb-4">
             <FormattedMessage id={service.subtitle} />
-          </p>
-          <p className="text-gray-500 text-sm lg:text-lg max-w-2xl mx-auto leading-relaxed">
+          </p>}
+          {service.description && <p className="text-gray-500 text-sm lg:text-lg max-w-2xl mx-auto leading-relaxed">
             <FormattedMessage id={service.description} />
-          </p>
+          </p>}
         </div>
       </section>
       <section>
@@ -58,13 +59,14 @@ export const ServiceBenefits = ({ service }: { service: Service }) => {
             <div className="flex flex-col m-auto gap-6">
               <div className="relative bg-gradient-to-br from-muted/8 0 to-muted m-auto rounded-xl">
                 <>
-                  <video
-                    src={service.media || "/placeholder.webm"}
+                  {service.media ? <video
+                    src={service.media}
                     autoPlay
                     loop
                     muted
                     playsInline
-                    className="w-full h-auto object-cover rounded"></video>
+                    className="w-full h-auto object-cover rounded" /> :
+                    <Image src={service.image} alt="" width={900} height={600} className="w-full h-auto rounded" />}
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#1a1a1a]/70" />
                   <div className="absolute bottom-6 left-6 right-6 bg-gray-300 rounded-xl">
                     <p className="text-sm  text-muted-foreground bg-background/80 backdrop-blur-sm px-4 py-2 rounded-xl">

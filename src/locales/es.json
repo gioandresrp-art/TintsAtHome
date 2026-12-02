@@ -130,6 +130,8 @@
   "quoteForm.submit.error": "No pudimos enviar tu solicitud. Inténtalo de nuevo.",
   "quoteForm.call": "Llamar a Tints At Home",
   "modelViewer.loading": "Cargando vista 3D…",
+  "modelViewer.colorOption": "Color de pintura {number}",
+  "modelViewer.retry": "Volver a cargar el visor",
   "modelViewer.fallback": "Vista 3D no disponible. Se muestra una foto del servicio.",
   "footer.left.description": "Servicios profesionales de polarizado automotriz y residencial.",
   "footer.title.1": "Servicios",
