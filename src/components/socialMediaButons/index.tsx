@@ -15,7 +15,7 @@ export const SocialMediaButton = ({ type }: { type: SocialMediaType }) => {
       type="button"
       icon={media.icon}
       onClick={() => {
-        scrollToView(media.target);
+        scrollToView(media.target, "social_buttons");
       }}
     />
   );

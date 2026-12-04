@@ -2,11 +2,16 @@ import { ReactNode } from "react";
 
 export interface ModelViewerProps {
   src: string;
+  fallbackImage: string;
   alt?: string;
   autoRotate?: boolean;
   cameraControls?: boolean;
   ar?: boolean;
   className: string;
+  studio?: boolean;
+  showroom?: boolean;
+  tintOpacity?: number;
+  orbit?: string;
 }
 
 export interface SwitchContextType {
@@ -41,6 +46,7 @@ export interface HeroSectionProps {
   titleId: string;
   buttonId: string;
   modelSrc: string;
+  fallbackImage: string;
   tintName?: string;
   children?: React.ReactNode;
 }
@@ -103,10 +109,12 @@ export interface Model {
 
 export interface ModelViewerElement extends HTMLElement {
   model?: Model;
+  loaded?: boolean;
 }
 
 export interface CustomButtonProps {
   id?: string;
+  ariaLabel?: string;
   type?: ButtonHTMLAttributes<HTMLButtonElement>["type"];
   onClick?: () => void;
   classes: string;

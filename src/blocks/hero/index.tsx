@@ -84,12 +84,11 @@ export const Model3D = () => {
               <ModelViewer
                 src={
                   !isActive
-                    ? "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/g_wagon-Lng1Z2L9WuWNGZXVDsKZhcHQUlFf0o.glb"
-                    : "https://vq4jjvoakgh0bglr.public.blob.vercel-storage.com/car/g_wagon_ppf.glb"
+                    ? "/models/ppf-preview.glb"
+                    : "/models/ppf-preview.glb"
                 }
                 alt="Un modelo 3D"
-                auto-rotate={true}
-                camera-controls={true}
+                fallbackImage={isActive ? "/services/ppf.webp" : "/services/tinting.webp"}
                 className="h-[400px] lg:h-[700px] w-[300px] sm:w-[400px] md:w-[600px] lg:w-[700px] xl:w-[900px]"
               />
             </div>

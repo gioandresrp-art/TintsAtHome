@@ -1,0 +1,10 @@
+**/2025_volkswagen_jetta_sportline*.glb
+.env*
+!.env.example
+# Internal material, not needed to build the site
+ACTIVACION_INTEGRACION_WEB.md
+PREPUBLICACION.md
+.agents
+.github
+scripts
+*.tsbuildinfo

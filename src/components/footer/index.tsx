@@ -1,60 +1,50 @@
-"use client";
-import React from "react";
-import Image from "next/image";
-import { footerInfo } from "@/constants";
-import { FormattedMessage } from "react-intl";
+import { BrandMark } from "../brandMark";
 import Link from "next/link";
+import { businessContact, businessHours } from "@/businessContact";
+import english from "@/locales/en.json";
+import spanish from "@/locales/es.json";
+import { ContactLink } from "../contactLink";
+import { ConsentLink } from "../consent";
 
-export const Footer = () => {
+export function Footer({ locale }: { locale: "en" | "es" }) {
+  const es = locale === "es";
+  const messages = es ? spanish : english;
   return (
-    <footer className="w-full h-auto pt-[20px] bg-[#111111] ">
-      <div className="py-10 container text-white grid grid-cols-1 md:grid-cols-4 gap-8 px-5 text-center md:mx-auto lg:text-start">
-        <div className="grid-cols-1 mx-auto md:mx-0">
-          <Link href="/">
-            <Image
-              src="/logo/tintsNewLogo.webp"
-              width={100}
-              height={100}
-              alt="TintBiz logo Navbar"
-              className="mx-auto md:mx-0"
-            />
+    <footer className="site-footer">
+      <div className="home-width footer-grid">
+        <div>
+          <Link href="/" className="site-logo">
+            <BrandMark />
           </Link>
-          <p className="text-xs mt-2 max-w-xs">
-            <FormattedMessage id="footer.left.description" />
-          </p>
+          <p>{es ? "Protección e instalación profesional en Florida." : "Professional protection and installation in Florida."}</p>
         </div>
-        {footerInfo.map((footerColumn, index) => (
-          <div className="pt-6 " key={index}>
-            <h3 className="text-xl mb-2 text-[#E52323]">
-              <FormattedMessage id={footerColumn.title} />
-            </h3>
-            {footerColumn.items?.map((item, idx) => {
-              if (!item.target)
-                return (
-                  <p className="text-sm" key={idx}>
-                    <FormattedMessage id={item.text} />
-                  </p>
-                );
-              return (
-                <Link href={`${item.target}`} key={idx}>
-                  <p className={`text-sm hover:text-[#E52323]`}>
-                    <FormattedMessage id={item.text} />
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+        <div>
+          <h2>{es ? "Explorar" : "Explore"}</h2>
+          <Link href="/#services">{es ? "Servicios" : "Services"}</Link>
+          <Link href="/#gallery">{es ? "Galería" : "Gallery"}</Link>
+          <Link href="/#technology">{es ? "Tecnología" : "Our Technology"}</Link>
+          <Link href="/#locations">{es ? "Ubicaciones" : "Locations"}</Link>
+          <Link href="/#academy">{es ? "Academia" : "Academy"}</Link>
+          <Link href="/#about">{es ? "Nuestro equipo" : "Our Team"}</Link>
+        </div>
+        <div>
+          <h2>{es ? "Contacto" : "Contact"}</h2>
+          <ContactLink href={businessContact.phone.href} method="phone" where="footer">{businessContact.phone.text}</ContactLink>
+          <ContactLink href={businessContact.whatsapp.href} method="whatsapp" where="footer">WhatsApp {businessContact.whatsapp.text}</ContactLink>
+          <ContactLink href={businessContact.email.href} method="email" where="footer">{businessContact.email.text}</ContactLink>
+          <ContactLink href={businessContact.instagram.href} method="social" where="footer">Instagram · @{businessContact.instagram.text}</ContactLink>
+          <ContactLink href={businessContact.location.href} method="location" where="footer">{businessContact.location.text}</ContactLink>
+          {businessHours.map(key => <p key={key}>{messages[key]}</p>)}
+        </div>
+        <div>
+          <h2>{es ? "Información legal" : "Legal"}</h2>
+          <Link href="/terms-conditions">{es ? "Términos y condiciones" : "Terms & Conditions"}</Link>
+          <Link href="/refund-policy">{es ? "Política de reembolsos" : "Refund Policy"}</Link>
+          <Link href="/privacy-policy">{es ? "Política de privacidad" : "Privacy Policy"}</Link>
+          <ConsentLink label={es ? "Preferencias de privacidad" : "Privacy choices"} />
+        </div>
       </div>
-      <hr className="border-t border-[#E52323]  mb-4 mx-auto w-[95%] text-gray-300" />
-      <div className="w-full text-white text-center text-sm pb-5 px-4">
-        <p>
-          <FormattedMessage id="footer.copyright" />
-        </p>
-        <p className="text-sm">
-          Developed and Designed by <span>Anmedev</span> & <span>Congrakk</span>
-        </p>
-      </div>
+      <div className="home-width footer-base">© {new Date().getFullYear()} Tints At Home</div>
     </footer>
   );
-};
+}
