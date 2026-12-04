@@ -260,6 +260,14 @@ html[data-theme="light"] .brand-mark--theme .brand-mark-light { display: block; 
 .tint-experience .studio-toolbar .tint-view-modes { background: transparent; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tint-experience .studio-toolbar .viewer-alternative { font-size: 11px; border-color: #ffffff2d; border-radius: 8px; }
 .tint-experience .studio-toolbar .viewer-alternative[aria-pressed="true"] { background: #272a2f; border-color: #ffffff50; }
+.tint-experience .studio-toolbar .studio-view-toggle { min-height: 44px; background: #f1f1f3; color: #16171a; border-color: transparent; font-weight: 700; }
+.tint-experience .studio-toolbar .studio-view-toggle:hover { background: #fff; color: #16171a; }
+.studio-comparison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 14px; border-bottom: 1px solid var(--site-line); }
+.studio-comparison-buttons { display: flex; gap: 6px; }
+.studio-comparison button, .studio-comparison select { min-height: 44px; border: 1px solid var(--site-line); border-radius: 8px; padding-inline: 10px; color: var(--site-fg); background: var(--site-panel); font-size: 12px; }
+.studio-comparison button[aria-pressed="true"] { border-color: var(--site-accent); font-weight: 700; }
+.studio-comparison button:disabled { opacity: .65; }
+.studio-comparison label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .tint-showroom {
   min-height: 350px;
   aspect-ratio: 1.72;

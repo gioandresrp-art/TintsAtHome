@@ -5,7 +5,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { opacityFor, type Pane, type ShadeChoice } from "./options";
+import type { Pane, ShadeChoice } from "./options";
 import { loadPreparedVehicle, loadRealVehicle } from "./realVehicle";
 import { disposeObjects, type Vehicle } from "./vehicleResources";
 import type { ShowroomModel } from "./showroomModels";
@@ -25,9 +25,10 @@ type Props = {
   cameraLabel: string;
   expandLabel: string;
   collapseLabel: string;
+  lightingMode: "studio" | "day" | "dusk" | "night";
 };
 
-export default function VehicleScene({ model, windows, active, onPick, onFailure, label, loadingLabel, focusRequest, actions, cameraLabel, expandLabel, collapseLabel }: Props) {
+export default function VehicleScene({ model, windows, active, onPick, onFailure, label, loadingLabel, focusRequest, actions, cameraLabel, expandLabel, collapseLabel, lightingMode }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onPick, onFailure });
   const runtime = useRef<{
@@ -35,6 +36,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     update: (windows: Props["windows"], active: Props["active"]) => void;
     control: (action: number) => void;
     focus: (request: FocusRequest) => void;
+    relight: (mode: Props["lightingMode"]) => void;
   } | null>(null);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -128,13 +130,14 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const applyArchitecture = buildShowroom(scene);
+    const applyArchitecture = buildShowroom(scene, mobile);
     const daylight = new T.Color(0x9aaab6);
     const graphite = new T.Color(0x252b34);
     const grayFloor = floor.material.color.clone();
     const darkFloor = new T.Color(0x161920);
     const themeRoot = document.documentElement;
-    const themeAmount = () => Number(themeRoot.dataset.theme !== "light");
+    let lightMode: Props["lightingMode"] = "studio";
+    const themeAmount = () => lightMode === "day" ? 0 : lightMode === "dusk" ? .55 : lightMode === "night" ? 1 : Number(themeRoot.dataset.theme !== "light");
     let night = themeAmount();
     let lighting: { from: number; to: number; start: number } | null = null;
     function applyLighting(amount: number) {
@@ -146,7 +149,9 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
       floor.material.metalness = T.MathUtils.lerp(.22, .68, amount);
       if (reflective) floor.material.opacity = T.MathUtils.lerp(.95, .88, amount);
       ambient.intensity = T.MathUtils.lerp(1.25, .85, amount);
-      key.intensity = T.MathUtils.lerp(2.6, 2.15, amount);
+      key.intensity = T.MathUtils.lerp(2.8, 1.85, amount);
+      key.color.set(lightMode === "dusk" ? 0xffbb86 : 0xfff3ea);
+      renderer.toneMappingExposure = lightMode === "night" ? .9 : 1.12;
       rim.intensity = T.MathUtils.lerp(1.72, 1.55, amount);
       scene.environmentIntensity = T.MathUtils.lerp(1, .85, amount);
     }
@@ -160,6 +165,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     let appearance: Pick<Props, "windows" | "active"> = { windows: {}, active: [] };
     let frame = 0;
     let stopped = false;
+    let visible = true;
     let motion: { start: number; advance: ReturnType<typeof cameraTransition> } | null = null;
     let requestedFocus: FocusRequest = {};
     const outlines = new WeakMap<T.Mesh, T.LineSegments<T.EdgesGeometry, T.LineBasicMaterial>>();
@@ -167,9 +173,10 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = renderer.domElement;
     const render = () => {
-      if (stopped || frame) return;
+      if (stopped || frame || !visible || document.hidden) return;
       frame = requestAnimationFrame(time => {
         frame = 0;
+        if (stopped || !visible || document.hidden) return;
         if (motion) {
           const moving = motion.advance(time - motion.start, controls.target, camera.position);
           controls.update();
@@ -187,9 +194,17 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
           if (progress === 1) pulse.delete(material);
         }
         renderer.render(scene, camera);
+        canvas.dataset.drawCalls = String(renderer.info.render.calls);
+        canvas.dataset.triangles = String(renderer.info.render.triangles);
         if (motion || lighting || pulse.size) render();
       });
     };
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      render();
+    });
+    visibility.observe(container);
+    document.addEventListener("visibilitychange", render);
     const syncTheme = () => {
       const target = themeAmount();
       canvas.dataset.showroomTheme = target ? "dark" : "light";
@@ -326,10 +341,12 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
           material.opacity = .88;
           material.transmission = 0;
         } else if (typeof tint === "number") {
-          const density = 1 - tint / 100;
+          // Approximate appearance in this scene, using the clear material as the reference.
+          const light = tint / 100;
+          const density = (1 - light) ** .68;
           material.color.copy(neutralTint).lerp(darkTint, density);
-          material.opacity = opacityFor(tint) ?? original.opacity;
-          material.transmission = original.transmission * tint / 100;
+          material.opacity = T.MathUtils.lerp(original.opacity, .82, density);
+          material.transmission = original.transmission * light ** .76;
         } else {
           material.transmission = original.transmission;
         }
@@ -426,6 +443,12 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
         render();
       },
       focus,
+      relight(mode) {
+        lightMode = mode;
+        canvas.dataset.lightingMode = mode;
+        applyLighting(night);
+        syncTheme();
+      },
     };
     const updateCameraData = () => {
       canvas.dataset.azimuth = controls.getAzimuthalAngle().toFixed(3);
@@ -443,6 +466,8 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
       cancelAnimationFrame(frame);
       runtime.current = null;
       observer.disconnect();
+      visibility.disconnect();
+      document.removeEventListener("visibilitychange", render);
       themeObserver.disconnect();
       reducedMotion.removeEventListener("change", syncTheme);
       canvas.removeEventListener("pointerdown", down);
@@ -469,6 +494,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
   useEffect(() => { if (ready) runtime.current?.replace(model); }, [ready, model]);
   useEffect(() => { if (ready) runtime.current?.update(windows, active); }, [ready, windows, active]);
   useEffect(() => { if (ready) runtime.current?.focus(focusRequest); }, [ready, focusRequest]);
+  useEffect(() => { if (ready) runtime.current?.relight(lightingMode); }, [ready, lightingMode]);
 
   return (
     <div className="vehicle-scene" data-expanded={expanded}>

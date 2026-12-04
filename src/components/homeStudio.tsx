@@ -38,6 +38,8 @@ export function HomeStudio({ locale, load3d }: {
   const [film, setFilm] = useState<number | null>(null);
   const [in3d, setIn3d] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [studioLight, setStudioLight] = useState<"studio" | "day" | "dusk" | "night">("studio");
   const [installation, setInstallation] = useState<number | null>(null);
   const [zip, setZip] = useState(() => readQuoteSession().zip);
   const [sceneFailed, setSceneFailed] = useState(false);
@@ -93,6 +95,7 @@ export function HomeStudio({ locale, load3d }: {
     film: film === null ? null : films[film], installation: selectedMode };
   const incompatible = panes.filter(pane => windows[pane] !== undefined && !supported.includes(pane));
   const requested = supported.filter(pane => windows[pane] !== undefined);
+  const hasAppliedTint = requested.some(pane => typeof windows[pane] === "number");
   const active = step === 1 ? requested : selected.filter(pane => supported.includes(pane) && windows[pane] !== undefined);
   const activeChoice = active.length && active.every(pane => windows[pane] === windows[active[0]]) ? windows[active[0]] : undefined;
   const label = (pane: Pane) => {
@@ -107,6 +110,7 @@ export function HomeStudio({ locale, load3d }: {
     return `${choice}%`;
   };
   const toggleGlass = (group: readonly Pane[], fromViewer = false) => {
+    setShowOriginal(false);
     const remove = group.every(pane => step === 2 ? active.includes(pane) : windows[pane] !== undefined);
     setShowResult(false);
     if (step === 2) {
@@ -139,6 +143,7 @@ export function HomeStudio({ locale, load3d }: {
     return choice === undefined ? [] : [`${label(pane)} — ${describe(choice)}`];
   });
   const applyChoice = (choice?: ShadeChoice) => {
+    setShowOriginal(false);
     setWindows(previous => {
       const next = { ...previous };
       for (const pane of active) {
@@ -150,6 +155,8 @@ export function HomeStudio({ locale, load3d }: {
     if (choice === undefined) setSelected([]);
   };
   const resetTint = () => {
+    setShowOriginal(false);
+    setShowResult(false);
     setWindows({});
     setSelected([]);
     setFocusRequest({});
@@ -163,6 +170,7 @@ export function HomeStudio({ locale, load3d }: {
     setFocusRequest({});
   }, []);
   const chooseModel = (next: ShowroomModel) => {
+    setShowOriginal(false);
     bodyConfirmed.current = true;
     setModel(next);
     setSceneFailed(false);
@@ -171,7 +179,7 @@ export function HomeStudio({ locale, load3d }: {
   };
 
   const editingGlass = (step === 1 || step === 2) && active.length > 0;
-  const highlighted = editingGlass && !showResult ? active : [];
+  const highlighted = editingGlass && !showResult && !(in3d && showOriginal) ? active : [];
   const es = locale === "es";
 
   const identityText = [vehicle.year, vehicle.make, vehicle.model].map(text => text.trim()).filter(Boolean).join(" ");
@@ -359,18 +367,18 @@ export function HomeStudio({ locale, load3d }: {
       </aside>
       <div className="studio-viewer" id="tint-preview" tabIndex={-1}>
         <div className="studio-toolbar">
-          <span><ThreeDRotation fontSize="small" aria-hidden="true" /> {ui.tint}</span>
+          <span><ThreeDRotation fontSize="small" aria-hidden="true" /> {es ? "Showroom de cristales" : "Window tint showroom"}</span>
           <div className="tint-view-modes">
             {editingGlass && <button type="button" className="viewer-alternative" aria-pressed={showResult}
-              onClick={() => setShowResult(value => !value)}>{es ? "Resultado" : "Result"}</button>}
-            <button type="button" className="viewer-alternative"
+              onClick={() => { setShowOriginal(false); setShowResult(value => !value); }}>{es ? "Resultado" : "Result"}</button>}
+            <button type="button" className="viewer-alternative studio-view-toggle"
               onClick={() => { setSceneFailed(false); setIn3d(value => !value); }}>{in3d ? (es ? "Vista 2D" : "2D view") : load3d}</button>
           </div>
         </div>
         <div className="studio-stage tint-showroom" id="studio-viewport">
           {!in3d || sceneFailed ? <VehicleGlassDiagram body={body} panes={supported} active={highlighted} windows={windows}
             label={label} title={es ? "Vista 2D de cristales" : "2D glass view"} pick={pane => toggleGlass([pane], true)} /> : (
-            <VehicleScene model={model} loadingLabel={es ? "Cargando modelo 3D…" : "Loading 3D model…"} windows={windows} active={highlighted}
+            <VehicleScene model={model} lightingMode={studioLight} loadingLabel={es ? "Cargando modelo 3D…" : "Loading 3D model…"} windows={showOriginal ? {} : windows} active={highlighted}
               focusRequest={focusRequest} onPick={pane => toggleGlass([pane], true)} onFailure={() => setSceneFailed(true)}
               label={ui.label} actions={[ui.actions[0], ui.actions[1], ui.actions[2], ui.actions[3], ui.actions[4]]}
               cameraLabel={es ? "Controles de cámara" : "Camera controls"}
@@ -383,6 +391,22 @@ export function HomeStudio({ locale, load3d }: {
               {typeof windows[active[0]] === "number" && ` · ${windows[active[0]]}%`}
             </span>}
         </div>
+        {in3d && !sceneFailed && <div className="studio-comparison">
+          <div className="studio-comparison-buttons" role="group" aria-label={es ? "Antes y después" : "Before and after"}>
+            <button type="button" disabled={!hasAppliedTint} aria-pressed={showOriginal}
+              onClick={() => { setShowResult(true); setShowOriginal(true); }}>{es ? "Antes" : "Before"}</button>
+            <button type="button" disabled={!hasAppliedTint} aria-pressed={showResult && !showOriginal}
+              onClick={() => { setShowOriginal(false); setShowResult(true); }}>{es ? "Después" : "After"}</button>
+          </div>
+          <label>{es ? "Iluminación" : "Lighting"}
+            <select value={studioLight} onChange={event => setStudioLight(event.currentTarget.value as typeof studioLight)}>
+              <option value="studio">Showroom</option>
+              <option value="day">{es ? "Día" : "Daylight"}</option>
+              <option value="dusk">{es ? "Atardecer" : "Dusk"}</option>
+              <option value="night">{es ? "Noche" : "Night"}</option>
+            </select>
+          </label>
+        </div>}
         {in3d && sceneFailed && <div className="studio-error studio-diagram-fallback">
           <span role="status">{ui.fallback}</span>
           <button type="button" onClick={() => setSceneFailed(false)}>{ui.retry}</button>
@@ -390,6 +414,7 @@ export function HomeStudio({ locale, load3d }: {
         <div className="vehicle-tools">
           {in3d && bodyPicker}
           <p>{ui.instruction}</p>
+          <p className="tint-disclaimer">{es ? "Vista ilustrativa. El resultado depende del cristal original, la película y la iluminación." : "Illustrative preview. The result depends on the original glass, film and lighting."}</p>
           <p className="tint-disclaimer showroom-credit">{ui.representative} <a href={model.source}>{model.title} · {model.author}</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · {locale === "es" ? "Adaptado para el visor" : "Adapted for the viewer"}</p>
           {requested.length > 0 && <button type="button" className="viewer-alternative" onClick={resetTint}>{ui.resetTint}</button>}
         </div>

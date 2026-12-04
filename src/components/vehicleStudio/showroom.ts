@@ -1,6 +1,6 @@
 import * as T from "three";
 
-export function buildShowroom(scene: T.Scene) {
+export function buildShowroom(scene: T.Scene, compact: boolean) {
   const aluminum = new T.MeshStandardMaterial({ color: 0x434950, roughness: .53, metalness: .46 });
   const plaster = new T.MeshStandardMaterial({ color: 0xd1d3d2, roughness: .86 });
   const concrete = new T.MeshStandardMaterial({ color: 0xa5a9ab, roughness: .84 });
@@ -47,7 +47,7 @@ export function buildShowroom(scene: T.Scene) {
     } else {
       box(29, 5.5, .24, 0, 2.75, -14.5, plaster, bay);
       box(12.5, .12, .04, 3.6, 4.65, -14.34, led, bay);
-      for (let i = 0; i < 11; i++) box(.14, 3.5, .09, -9.5 + i * .29, 2.1, -14.33, wood, bay);
+      if (!compact) for (let i = 0; i < 11; i++) box(.14, 3.5, .09, -9.5 + i * .29, 2.1, -14.33, wood, bay);
       box(4.9, .9, .78, -3.1, .45, -13.1, wood, bay);
       box(5.1, .08, .90, -3.1, .92, -13.1, concrete, bay);
     }
@@ -68,7 +68,7 @@ export function buildShowroom(scene: T.Scene) {
   }
   for (const z of [-9, 0, 9]) ceilingPanel(27, .19, 0, 5.44, z, concrete);
 
-  for (const [x,z] of [[-12.5,-11.8], [12.5,11.8], [12.5,-11.8], [-12.5,11.8]]) {
+  for (const [x,z] of compact ? [] : [[-12.5,-11.8], [12.5,11.8], [12.5,-11.8], [-12.5,11.8]]) {
     const pot = new T.Mesh(new T.CylinderGeometry(.33,.24,.61,16), concrete);
     pot.position.set(x,.305,z);
     hall.add(pot);
