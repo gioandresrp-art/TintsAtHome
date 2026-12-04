@@ -9,14 +9,15 @@ import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
 import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
 import PhoneOutlined from "@mui/icons-material/PhoneOutlined";
 import { businessContact } from "@/businessContact";
+import { trackContact } from "@/utils/analytics";
 
 export function Navbar({ locale, theme }: { locale: "en" | "es"; theme: "dark" | "light" }) {
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
   const [pending, startTransition] = useTransition();
   const es = locale === "es";
-  const labels = es ? ["Inicio", "Servicios", "Tecnología", "Ubicaciones", "Academia"] : ["Home", "Services", "Our Technology", "Locations", "Academy"];
-  const anchors = ["home", "services", "technology", "locations", "academy"];
+  const labels = es ? ["Inicio", "Servicios", "Tecnología", "Galería", "Ubicaciones", "Academia"] : ["Home", "Services", "Our Technology", "Gallery", "Locations", "Academy"];
+  const anchors = ["home", "services", "technology", "gallery", "locations", "academy"];
   const quote = es ? "Cotizar" : "Get a Quote";
   const call = es ? "Llámanos" : "Call us";
   const alternateTheme = theme === "dark" ? "light" : "dark";
@@ -32,7 +33,7 @@ export function Navbar({ locale, theme }: { locale: "en" | "es"; theme: "dark" |
     <header className="site-header">
       <div className="site-inner">
         <Link className="site-logo" href="/" aria-label="Tints At Home">
-          <BrandMark priority />
+          <BrandMark priority decorative />
         </Link>
         <nav className="site-desktop" aria-label={es ? "Navegación principal" : "Main navigation"}>
           {anchors.map((anchor, index) => <Link key={anchor} href={`/#${anchor}`}>{labels[index]}</Link>)}
@@ -47,7 +48,7 @@ export function Navbar({ locale, theme }: { locale: "en" | "es"; theme: "dark" |
           </button>
           <Link className="site-quote" href="/#contact">{quote}</Link>
           <a className="site-call" href={businessContact.phone.href} aria-label={call} title={call}
-            onClick={() => (window.dataLayer ??= []).push({ event: "phone_click" })}><PhoneOutlined fontSize="small" /></a>
+            onClick={() => trackContact("phone", "navbar")}><PhoneOutlined fontSize="small" /></a>
           <details ref={menu} className="site-mobile" onKeyDown={(event) => {
             if (event.key === "Escape") {
               menu.current?.removeAttribute("open");

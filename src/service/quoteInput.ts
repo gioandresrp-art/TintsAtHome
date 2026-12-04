@@ -1,5 +1,6 @@
 import { availablePanes, bodyTypes, tintPreferences, type BodyType, type Pane, type ShadeChoice } from "@/components/vehicleStudio/options";
 import type { QuoteFormValues } from "@/types/globalTypes";
+import { marketingNoticePattern } from "@/service/marketingNotice";
 
 export const films = ["Ceramic", "Ultra Ceramic", "Advice requested"] as const;
 export const installationModes = ["Mobile", "Shop"] as const;
@@ -47,9 +48,42 @@ function configuration(value: unknown): QuoteConfiguration | undefined | null {
   return { body, year, make, model, glass: Object.fromEntries(supported.filter(pane => pane in glass).map(pane => [pane, glass[pane]])), film, installation, zip };
 }
 
-export function validateQuote(value: unknown): { contact: QuoteFormValues; vehicle?: QuoteConfiguration } | null {
-  const data = record(value), contact = record(data?.contact);
-  if (!data || !contact || data.website !== "") return null;
+export type ValidQuote = {
+  contact: QuoteFormValues; vehicle?: QuoteConfiguration;
+  requestId: string; turnstile: string; language: "es" | "en"; tracking: Record<string, string>; zip: string;
+  /** Version of the promotional notice the visitor accepted; null when they did not opt in (the default). */
+  marketingNotice: string | null;
+};
+const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const trackingKeys = ["ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+
+export function validateQuote(value: unknown): ValidQuote | null {
+  const data = record(value);
+  const base = data && validateContact(data);
+  if (!data || !base) return null;
+  if (base.vehicle && base.contact.tintingService !== "Automotive Tinting") return null;
+  const requestId = typeof data.requestId === "string" && requestIdPattern.test(data.requestId) ? data.requestId.toLowerCase() : null;
+  const turnstile = line(data.turnstile, 2048, true);
+  const language = data.language === "en" ? "en" : data.language === "es" || data.language === undefined ? "es" : null;
+  const source = data.tracking === undefined ? {} : record(data.tracking);
+  const zip = data.zip === undefined ? "" : line(data.zip, 5, true);
+  // Optional promotional consent: absent means no. When present it must be an explicit opt-in with a known notice version.
+  const optIn = data.marketing === undefined ? null : record(data.marketing);
+  const marketingNotice = optIn && optIn.optIn === true && typeof optIn.notice === "string" && marketingNoticePattern.test(optIn.notice)
+    ? optIn.notice : null;
+  if (data.marketing !== undefined && !marketingNotice) return null;
+  if (!requestId || turnstile === null || !language || !source || zip === null || (zip && !/^[0-9]{5}$/.test(zip))) return null;
+  // Only known campaign parameters with plain values; anything else is dropped, never forwarded.
+  const tracking = Object.fromEntries(trackingKeys.flatMap(key => {
+    const entry = line(source[key], 120, true);
+    return entry && /^[\p{L}\p{N} _.:+/-]+$/u.test(entry) ? [[key, entry]] : [];
+  }));
+  return { ...base, requestId, turnstile, language, tracking, zip: base.vehicle?.zip || zip, marketingNotice };
+}
+
+function validateContact(data: Record<string, unknown>): { contact: QuoteFormValues; vehicle?: QuoteConfiguration } | null {
+  const contact = record(data.contact);
+  if (!contact || data.website !== "") return null;
   const firstName = line(contact.firstName, 80), lastName = line(contact.lastName, 80);
   const email = line(contact.email, 254), phone = line(contact.phone, 35);
   const tintingService = services.find(item => item === contact.tintingService);

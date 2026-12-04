@@ -20,6 +20,7 @@ import english from "@/locales/en.json";
 import spanish from "@/locales/es.json";
 import { getPreferences } from "./preferences";
 import { homeCopy } from "./home-copy";
+import styles from "./home-hero.module.css";
 
 const serviceOrder = ["automotive-tinting", "residential-tinting", "commercial-tinting", "paint-protection-film", "ceramic-coating", "carwash"];
 const benefitIcons = [WbSunnyOutlined, ThermostatOutlined, DirectionsCarOutlined];
@@ -42,60 +43,28 @@ export default async function Home() {
 
   return (
     <main className="home-shell">
-      <section id="home" className="home-hero tint-hero" aria-labelledby="home-title">
-        <div className="hero-visual">
-          <Image src="/services/tinting.webp" alt="" fill priority sizes="100vw" className="hero-media" />
-          <div className="hero-scrim" />
+      <section id="home" className={styles.hero} aria-labelledby="home-title">
+        <div className={styles.photo}>
+          <Image src="/services/tinting.webp" alt="" fill priority sizes="(max-width: 720px) 100vw, 69vw" />
         </div>
-        <div className="home-width hero-content">
-          <div className="hero-brand"><BrandMark /></div>
-          <h1 id="home-title">{copy.hero.map((line) => <span key={line}>{line}</span>)}</h1>
-          <p className="hero-description">{copy.tagline}</p>
-          <div className="home-buttons">
-            <a className="home-button home-button-primary" href="#configure">{copy.tintQuote}<ArrowOutward fontSize="small" /></a>
-            <a className="home-button home-button-ghost" href="#services">{copy.explore}</a>
+        <div className={`home-width ${styles.content}`}>
+          <div className={styles.intro}>
+            <h1 id="home-title">{copy.heroTitle.map(line => <span key={line}>{line}</span>)}</h1>
+            <p>{copy.tagline}</p>
+            <a className="home-button home-button-primary" href="#configure">{copy.heroQuote}<ArrowOutward aria-hidden="true" fontSize="small" /></a>
           </div>
+          <nav className={styles.services} aria-label={copy.explore}>
+            {serviceOrder.slice(0, 3).map((slug, index) => (
+              <Link key={slug} href={`/services/${slug}`}>
+                {copy.heroServices[index]}<ArrowOutward aria-hidden="true" fontSize="inherit" />
+              </Link>
+            ))}
+          </nav>
         </div>
-        <ul className="home-width hero-benefits">
+        <ul className={`home-width ${styles.benefits}`}>
           {copy.benefits.map((benefit, index) => {
             const Icon = benefitIcons[index];
             return <li key={benefit}><Icon aria-hidden="true" />{benefit}</li>;
-          })}
-        </ul>
-      </section>
-
-      <section id="configure" className="home-section studio-section">
-        <div className="home-width">
-          <div className="section-intro studio-intro">
-            <p className="home-kicker"><span />{copy.studio}</p>
-            <h2>{copy.studioTitle}</h2>
-            <p>{copy.studioIntro}</p>
-          </div>
-          <HomeStudio locale={locale} load3d={copy.load3d} />
-        </div>
-      </section>
-
-      <section id="services" className="home-section home-width">
-        <div className="section-intro">
-          <p className="home-kicker"><span />{copy.explore}</p>
-          <h2>{copy.servicesTitle}</h2>
-          <p>{copy.servicesIntro}</p>
-        </div>
-        <ul className="service-grid">
-          {serviceOrder.map((slug, index) => {
-            const service = slug === "carwash" ? carWashIncludes : servicesArray.find(({ service }) => service === slug)!;
-            const [title, description] = copy.services[index];
-            return (
-              <li key={slug}>
-                <Link className="service-card" href={`/services/${slug}`}>
-                  <div className="service-media">
-                    <Image src={slug === "carwash" ? "/services/carwashBackground.png" : service.image} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 940px) 46vw, 31vw" />
-                    <span className="service-arrow"><ArrowOutward fontSize="small" /></span>
-                  </div>
-                  <div className="service-copy"><h3>{title}</h3><p>{description}</p><span>{copy.details} <ArrowOutward fontSize="inherit" /></span></div>
-                </Link>
-              </li>
-            );
           })}
         </ul>
       </section>
@@ -131,11 +100,57 @@ export default async function Home() {
           <h2>{copy.technologyTitle}</h2>
           <p>{copy.technologyIntro}</p>
         </div>
-        <FilmComparison label={copy.compare} specs={copy.specs} years={copy.years} />
+        <FilmComparison locale={locale} />
         <p className="spec-note">{copy.specNote}</p>
       </section>
 
-      <section id="locations" className="home-section home-band">
+      <section id="configure" className="home-section studio-section">
+        <div className="home-width">
+          <div className="section-intro studio-intro">
+            <p className="home-kicker"><span />{copy.studio}</p>
+            <h2>{copy.studioTitle}</h2>
+            <p>{copy.studioIntro}</p>
+          </div>
+          <HomeStudio locale={locale} load3d={copy.load3d} />
+        </div>
+      </section>
+
+      <section id="services" className="home-section home-width">
+        <div className="section-intro">
+          <p className="home-kicker"><span />{copy.explore}</p>
+          <h2>{copy.servicesTitle}</h2>
+          <p>{copy.servicesIntro}</p>
+        </div>
+        <ul className="service-grid home-service-editorial">
+          {serviceOrder.map((slug, index) => {
+            const service = slug === "carwash" ? carWashIncludes : servicesArray.find(({ service }) => service === slug)!;
+            const [title, description] = copy.services[index];
+            return (
+              <li key={slug}>
+                <Link className="service-card" href={`/services/${slug}`}>
+                  <div className="service-media">
+                    <Image src={slug === "carwash" ? "/services/carwashBackground.png" : service.image} alt="" fill sizes={index === 0 ? "(max-width: 720px) 90vw, 58vw" : index < 3 ? "(max-width: 600px) 90vw, 45vw" : "180px"} />
+                  </div>
+                  <div className="service-copy"><h3>{title}</h3><p>{description}</p><span>{copy.details} <ArrowOutward fontSize="inherit" /></span></div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section id="gallery" className="home-section editorial-shell" aria-labelledby="gallery-title">
+        <div className="section-intro"><h2 id="gallery-title">{locale === "es" ? "Acabados y aplicaciones" : "Finishes and applications"}</h2></div>
+        <div className="editorial-gallery">
+          {servicesArray.filter(service => ["automotive-tinting", "paint-protection-film", "residential-tinting"].includes(service.service)).map(service =>
+            <figure key={service.service}>
+              <div className="editorial-gallery-media"><Image src={service.image} alt={messages[service.title]} fill sizes="(max-width: 680px) 90vw, 36vw" /></div>
+              <figcaption><Link href={"/services/" + service.service}>{messages[service.title]}</Link></figcaption>
+            </figure>)}
+        </div>
+      </section>
+
+      <section id="locations" className="home-section home-band service-film-section">
         <div className="home-width mobile-service mobile-service-editorial">
           <div className="section-intro">
             <p className="home-kicker"><span />{copy.mobile}</p>
@@ -187,7 +202,7 @@ export default async function Home() {
           <Image src="/services/tinting.webp" alt="" fill sizes="(max-width: 800px) 95vw, 85vw" />
           <div className="academy-scrim" />
           <div className="section-intro">
-            <p className="home-kicker"><span />Tints At Home Academy</p>
+            <BrandMark variant="academy" />
             <h2>{copy.academyTitle}</h2>
             <p>{copy.academyText}</p>
             <ul>{copy.academyTopics.map((topic) => <li key={topic}>{topic}</li>)}</ul>

@@ -12,6 +12,17 @@ export function buildShowroom(scene: T.Scene) {
   const ceiling = new T.MeshBasicMaterial({ color: 0xd3d6d5 });
   const wood = new T.MeshStandardMaterial({ color: 0x806d59, roughness: .68 });
   const leaves = new T.MeshStandardMaterial({ color: 0x577369, roughness: .93 });
+  const finishes = [
+    [aluminum, 0x454c58], [plaster, 0x292b30], [concrete, 0x303239],
+    [sky, 0x35424e], [horizon, 0x222b34], [landscape, 0x30373c],
+    [led, 0xf0f5ff], [inset, 0x252932], [ceiling, 0x262a30],
+    [wood, 0x493d36], [leaves, 0x34413c],
+  ] as const;
+  const colors = finishes.map(([material, graphite]) => ({
+    material,
+    daylight: material.color.clone(),
+    graphite: new T.Color(graphite),
+  }));
 
   const hall = new T.Group();
   function box(w: number, h: number, d: number, x: number, y: number, z: number, material: T.Material, parent = hall) {
@@ -86,4 +97,10 @@ export function buildShowroom(scene: T.Scene) {
   contact.rotation.x = -Math.PI / 2;
   contact.position.y = .012;
   scene.add(contact);
+
+  return (night: number) => {
+    for (const { material, daylight, graphite } of colors) {
+      material.color.lerpColors(daylight, graphite, night);
+    }
+  };
 }

@@ -1,27 +1,29 @@
 "use client";
 
 import { QuoteForm } from "@/components/quoteForm";
+import Link from "next/link";
 import { FormattedMessage } from "react-intl";
 import { contactInfo } from "@/constants";
 import { businessContact, businessHours } from "@/businessContact";
 import { getSocialMediaMap } from "@/utils/getSocialMediaMap";
+import { trackContact } from "@/utils/analytics";
 
-const clickEvents = { phone: "phone_click", email: "email_click", whatsapp: "whatsapp_click", instagram: "social_click", location: "location_click" } as const;
+const contactMethods = { phone: "phone", email: "email", whatsapp: "whatsapp", instagram: "social", location: "location" } as const;
 
-export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
+export const ContactUs = ({ quoteService, quoteHref }: { quoteService?: string; quoteHref?: string }) => {
   const iconsInformation = getSocialMediaMap();
 
   return (
     <section id="contact" className="py-12 bg-light scroll-mt-[50px] h-fit">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
-          <h1 className="text-2xl font-bold md:text-4xl mb-4">
+          <h2 className="text-2xl font-bold md:text-4xl mb-4">
             <FormattedMessage id="block.contactUs.title.1" />
             <span className="text-[#E52323]">
               <FormattedMessage id="block.contactUs.title.2" />
             </span>
             <FormattedMessage id="block.contactUs.title.3" />
-          </h1>
+          </h2>
           <p className="text-lg paragraph-primary">
             <FormattedMessage id="block.contactUs.paragraph0" />
             <span className="font-semibold">
@@ -45,7 +47,7 @@ export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
                   <a
                     key={idx}
                     href={businessContact[item.type].href}
-                    onClick={() => (window.dataLayer ??= []).push({ event: clickEvents[item.type] })}
+                    onClick={() => trackContact(contactMethods[item.type], "contact_section", businessContact[item.type].href)}
                     className="flex items-center space-x-3 transition-transform duration-300 hover:translate-x-2">
                     <span className="text-[#E52323]">{contact.icon}</span>
                     <span className="paragraph-primary">{item.text}</span>
@@ -69,7 +71,7 @@ export const ContactUs = ({ quoteService }: { quoteService?: string }) => {
               </div>
             </div>
           </div>
-          <QuoteForm key={quoteService} initialService={quoteService} />
+          {quoteHref ? <Link href={quoteHref} className="home-button home-button-primary"><FormattedMessage id="block.model3d.square.button" /></Link> : <QuoteForm key={quoteService} initialService={quoteService} />}
         </div>
       </div>
     </section>

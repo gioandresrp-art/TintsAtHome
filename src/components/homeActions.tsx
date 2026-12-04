@@ -5,9 +5,9 @@ import WhatsApp from "@mui/icons-material/WhatsApp";
 import ArrowOutward from "@mui/icons-material/ArrowOutward";
 import { useEffect, useRef, useState } from "react";
 import { businessContact } from "@/businessContact";
+import { trackContact } from "@/utils/analytics";
 
 export function HomeActions({ call, quote, label }: { call: string; quote: string; label: string }) {
-  const track = (event: string) => (window.dataLayer ??= []).push({ event });
   const bar = useRef<HTMLElement>(null);
   const [cameraOverlap, setCameraOverlap] = useState(false);
 
@@ -41,9 +41,9 @@ export function HomeActions({ call, quote, label }: { call: string; quote: strin
 
   return (
     <nav ref={bar} className="home-mobile-actions" aria-label={label} data-camera-overlap={cameraOverlap}>
-      <a href={businessContact.phone.href} onClick={() => track("phone_click")}><PhoneOutlined fontSize="small" />{call}</a>
+      <a href={businessContact.phone.href} onClick={() => trackContact("phone", "mobile_actions")}><PhoneOutlined fontSize="small" />{call}</a>
       <a href="#contact"><ArrowOutward fontSize="small" />{quote}</a>
-      <a href={businessContact.whatsapp.href} onClick={() => track("whatsapp_click")}><WhatsApp fontSize="small" />WhatsApp</a>
+      <a href={businessContact.whatsapp.href} onClick={() => trackContact("whatsapp", "mobile_actions")}><WhatsApp fontSize="small" />WhatsApp</a>
     </nav>
   );
 }

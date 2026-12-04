@@ -5,58 +5,40 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { createVehicle } from "./vehicle";
-import { opacityFor, type BodyType, type Pane, type ShadeChoice } from "./options";
+import { opacityFor, type Pane, type ShadeChoice } from "./options";
+import { loadPreparedVehicle, loadRealVehicle } from "./realVehicle";
 import { disposeObjects, type Vehicle } from "./vehicleResources";
+import type { ShowroomModel } from "./showroomModels";
 import { buildShowroom } from "./showroom";
 import { cameraTransition, focusedView, paneCenter, type FocusRequest } from "./cameraFocus";
 
 type Props = {
-  body: BodyType;
+  model: ShowroomModel;
   windows: Partial<Record<Pane, ShadeChoice>>;
   active: readonly Pane[];
-  showResult: boolean;
   onPick: (pane: Pane) => void;
   onFailure: () => void;
   label: string;
+  loadingLabel: string;
   focusRequest: FocusRequest;
   actions: [string, string, string, string, string];
+  cameraLabel: string;
+  expandLabel: string;
+  collapseLabel: string;
 };
 
-function glassHighlight(material: T.MeshPhysicalMaterial) {
-  const strength = { value: 0 };
-  const color = new T.Color("#ED1C24");
-  material.onBeforeCompile = shader => {
-    shader.uniforms.selectionStrength = strength;
-    shader.uniforms.selectionColor = { value: color };
-    shader.fragmentShader = `uniform float selectionStrength;
-      uniform vec3 selectionColor;
-      ${shader.fragmentShader}`.replace("#include <tonemapping_fragment>", `
-      #include <tonemapping_fragment>
-      if (selectionStrength > 0.0) {
-        float glassWeight = gl_FragColor.a * (1.0 - selectionStrength);
-        float combinedAlpha = glassWeight + selectionStrength;
-        gl_FragColor = vec4(
-          (gl_FragColor.rgb * glassWeight + selectionColor * selectionStrength) / combinedAlpha,
-          combinedAlpha
-        );
-      }
-    `);
-  };
-  material.needsUpdate = true;
-  return strength;
-}
-
-export default function VehicleScene({ body, windows, active, showResult, onPick, onFailure, label, focusRequest, actions }: Props) {
+export default function VehicleScene({ model, windows, active, onPick, onFailure, label, loadingLabel, focusRequest, actions, cameraLabel, expandLabel, collapseLabel }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onPick, onFailure });
   const runtime = useRef<{
-    replace: (type: BodyType) => void;
-    update: (windows: Props["windows"], active: Props["active"], showResult: boolean) => void;
+    replace: (next: ShowroomModel) => void;
+    update: (windows: Props["windows"], active: Props["active"]) => void;
     control: (action: number) => void;
     focus: (request: FocusRequest) => void;
   } | null>(null);
   const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => { callbacks.current = { onPick, onFailure }; }, [onPick, onFailure]);
   useEffect(() => {
@@ -80,12 +62,16 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     container.appendChild(renderer.domElement);
 
     const scene = new T.Scene();
-    scene.background = new T.Color(0x9aaab6);
-    scene.fog = new T.FogExp2(0x9aaab6, .035);
+    const backdrop = new T.Color();
+    const fog = new T.FogExp2(0x9aaab6, .035);
+    scene.background = backdrop;
+    scene.fog = fog;
     const camera = new T.PerspectiveCamera(35, 1, .15, 70);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableDamping = false;
+    controls.enableZoom = true;
+    if (mobile) renderer.domElement.style.touchAction = "pan-y";
     controls.minDistance = 4.7;
     controls.maxDistance = 13.5;
     controls.minPolarAngle = .23;
@@ -103,7 +89,8 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     scene.environment = environment.texture;
     scene.environmentIntensity = 1;
 
-    scene.add(new T.HemisphereLight(0xdde7ff, 0x4d4857, 1.25));
+    const ambient = new T.HemisphereLight(0xdde7ff, 0x4d4857, 1.25);
+    scene.add(ambient);
     const key = new T.DirectionalLight(0xfff3ea, 2.6);
     key.position.set(-4, 7, -6);
     key.castShadow = true;
@@ -140,16 +127,43 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     floor.receiveShadow = true;
     scene.add(floor);
 
-    buildShowroom(scene);
+    const applyArchitecture = buildShowroom(scene);
+    const daylight = new T.Color(0x9aaab6);
+    const graphite = new T.Color(0x252b34);
+    const grayFloor = floor.material.color.clone();
+    const darkFloor = new T.Color(0x161920);
+    const themeRoot = document.documentElement;
+    const themeAmount = () => Number(themeRoot.dataset.theme !== "light");
+    let night = themeAmount();
+    let lighting: { from: number; to: number; start: number } | null = null;
+    function applyLighting(amount: number) {
+      applyArchitecture(amount);
+      backdrop.lerpColors(daylight, graphite, amount);
+      fog.color.copy(backdrop);
+      floor.material.color.lerpColors(grayFloor, darkFloor, amount);
+      floor.material.roughness = T.MathUtils.lerp(.48, .42, amount);
+      floor.material.metalness = T.MathUtils.lerp(.22, .68, amount);
+      if (reflective) floor.material.opacity = T.MathUtils.lerp(.95, .88, amount);
+      ambient.intensity = T.MathUtils.lerp(1.25, .85, amount);
+      key.intensity = T.MathUtils.lerp(2.6, 2.15, amount);
+      rim.intensity = T.MathUtils.lerp(1.72, 1.55, amount);
+      scene.environmentIntensity = T.MathUtils.lerp(1, .85, amount);
+    }
+    applyLighting(night);
 
     let car: Vehicle | null = null;
+    let original: { src: string; vehicle: Vehicle } | null = null;
+    let changingModel = false;
     let reveal: Animation | undefined;
-    let appearance: Pick<Props, "windows" | "active" | "showResult"> = { windows: {}, active: [], showResult: false };
+    let revision = 0;
+    let appearance: Pick<Props, "windows" | "active"> = { windows: {}, active: [] };
     let frame = 0;
     let stopped = false;
     let motion: { start: number; advance: ReturnType<typeof cameraTransition> } | null = null;
     let requestedFocus: FocusRequest = {};
-    const highlights = new WeakMap<T.MeshPhysicalMaterial, ReturnType<typeof glassHighlight>>();
+    const outlines = new WeakMap<T.Mesh, T.LineSegments<T.EdgesGeometry, T.LineBasicMaterial>>();
+    const pulse = new Map<T.LineBasicMaterial, number>();
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = renderer.domElement;
     const render = () => {
       if (stopped || frame) return;
@@ -160,10 +174,37 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
           controls.update();
           if (!moving) cancelMotion();
         }
+        if (lighting) {
+          const progress = Math.min(1, (time - lighting.start) / 220);
+          night = T.MathUtils.lerp(lighting.from, lighting.to, T.MathUtils.smoothstep(progress, 0, 1));
+          applyLighting(night);
+          if (progress === 1) lighting = null;
+        }
+        for (const [material, started] of pulse) {
+          const progress = Math.min(1, (time - started) / 190);
+          material.opacity = 1 - .18 * Math.max(0, progress);
+          if (progress === 1) pulse.delete(material);
+        }
         renderer.render(scene, camera);
-        if (motion) render();
+        if (motion || lighting || pulse.size) render();
       });
     };
+    const syncTheme = () => {
+      const target = themeAmount();
+      canvas.dataset.showroomTheme = target ? "dark" : "light";
+      if (reducedMotion.matches) {
+        lighting = null;
+        night = target;
+        applyLighting(night);
+      } else if (lighting?.to !== target) {
+        lighting = night === target ? null : { from: night, to: target, start: performance.now() };
+      }
+      render();
+    };
+    const themeObserver = new MutationObserver(syncTheme);
+    themeObserver.observe(themeRoot, { attributes: true, attributeFilter: ["data-theme"] });
+    reducedMotion.addEventListener("change", syncTheme);
+    syncTheme();
     function cancelMotion() {
       motion = null;
       canvas.dataset.cameraAnimating = "false";
@@ -229,7 +270,7 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     const up = (e: PointerEvent) => {
       const start = pointer;
       pointer = null;
-      if (!start || start.moved || !car || start.id !== e.pointerId || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7) return;
+      if (!start || start.moved || !car || changingModel || start.id !== e.pointerId || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7) return;
       const box = renderer.domElement.getBoundingClientRect();
       camera.updateMatrixWorld();
       car.root.updateMatrixWorld();
@@ -252,41 +293,87 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     canvas.addEventListener("wheel", cancelMotion, { capture: true, passive: true });
     canvas.addEventListener("webglcontextlost", lost);
 
+
+    const clearGlass = new WeakMap<T.MeshPhysicalMaterial, {
+      color: T.Color; emissive: T.Color; emissiveIntensity: number; opacity: number; transmission: number;
+    }>();
+    const neutralTint = new T.Color(0x8eaab5);
+    const darkTint = new T.Color(0x0b1118);
     const applyMaterials = () => {
       if (!car) return;
-      const { windows, active, showResult } = appearance;
+      const { windows, active } = appearance;
       for (const [pane, item] of car.glass) {
-        const opacity = opacityFor(windows[pane]);
+        const tint = windows[pane];
         const selected = active.includes(pane);
         const material = item.material;
-        material.color.setHex(0x86a9b7).lerp(new T.Color(0x111c26), opacity ?? .18);
-        material.opacity = opacity ?? .18;
-        let highlight = highlights.get(material);
-        if (!highlight) {
-          highlight = glassHighlight(material);
-          highlights.set(material, highlight);
+        let original = clearGlass.get(material);
+        if (!original) {
+          original = {
+            color: material.color.clone(), emissive: material.emissive.clone(), emissiveIntensity: material.emissiveIntensity,
+            opacity: material.opacity, transmission: material.transmission,
+          };
+          clearGlass.set(material, original);
         }
-        highlight.value = showResult || windows[pane] === undefined ? 0 : selected ? .57 : .48;
+        material.color.copy(original.color);
+        material.emissive.copy(original.emissive);
+        material.emissiveIntensity = original.emissiveIntensity;
+        material.opacity = original.opacity;
+        if (selected) {
+          material.color.setHex(0xd91335);
+          material.emissive.setHex(0xbd0d2b);
+          material.emissiveIntensity = .65;
+          material.opacity = .88;
+          material.transmission = 0;
+        } else if (typeof tint === "number") {
+          const density = 1 - tint / 100;
+          material.color.copy(neutralTint).lerp(darkTint, density);
+          material.opacity = opacityFor(tint) ?? original.opacity;
+          material.transmission = original.transmission * tint / 100;
+        } else {
+          material.transmission = original.transmission;
+        }
+        let outline = outlines.get(item);
+        if (!outline) {
+          outline = new T.LineSegments(new T.EdgesGeometry(item.geometry, 25),
+            new T.LineBasicMaterial({ transparent: true, depthWrite: false }));
+          outline.raycast = () => {};
+          outline.renderOrder = 4;
+          outline.visible = false;
+          item.add(outline);
+          outlines.set(item, outline);
+        }
+        const activate = selected && (!outline.visible || outline.material.color.getHex() !== 0xff5368);
+        outline.visible = selected || typeof tint === "number";
+        outline.material.color.setHex(selected ? 0xff5368 : 0x9cb8ce);
+        outline.material.opacity = selected ? .82 : .35;
+        if (activate && !reducedMotion.matches) pulse.set(outline.material, performance.now());
+        else if (!selected) pulse.delete(outline.material);
       }
       canvas.dataset.activeWindow = active.join(",");
       canvas.dataset.tint = active.map(pane => windows[pane] ?? "").join(",");
       canvas.dataset.glass = JSON.stringify(Object.fromEntries([...car.glass].map(([pane, item]) => [pane, {
-        opacity: item.material.opacity, material: item.material.uuid, highlight: highlights.get(item.material)?.value,
+        opacity: item.material.opacity, material: item.material.uuid, fill: item.material.emissive.getHex(),
+        highlight: outlines.get(item)?.visible ? outlines.get(item)?.material.opacity : 0,
       }])));
       render();
     };
-    const attach = (vehicle: Vehicle, type: BodyType) => {
+    const attach = (vehicle: Vehicle, selection: ShowroomModel) => {
       const previous = car;
       if (previous === vehicle) {
+        changingModel = false;
+        setLoading(false);
         return;
       }
       previous?.root.removeFromParent();
-      if (previous) disposeObjects(previous.root);
+      if (previous && previous !== original?.vehicle) disposeObjects(previous.root);
       car = vehicle;
+      changingModel = false;
       scene.add(car.root);
       renderer.shadowMap.needsUpdate = true;
-      canvas.dataset.body = type;
-      canvas.dataset.model = "procedural";
+      canvas.dataset.body = selection.body;
+      canvas.dataset.model = selection.segmented ? "segmented-glb" : "prepared-glb";
+      canvas.dataset.vehicle = selection.id;
+      setLoading(false);
       applyMaterials();
       if (requestedFocus.pane) focus(requestedFocus);
       reveal?.cancel();
@@ -295,12 +382,27 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
       }
     };
     runtime.current = {
-      replace(type) {
+      replace(selection) {
+        const { src, glass, segmented } = selection;
+        const request = ++revision;
         cancelMotion();
-        attach(createVehicle(type), type);
+        pulse.clear();
+        if (original?.src === src) { attach(original.vehicle, selection); return; }
+        changingModel = true;
+        setLoading(true);
+        const load = segmented ? loadRealVehicle(src) : loadPreparedVehicle(src, glass);
+        load.then(vehicle => {
+          if (stopped || request !== revision) { disposeObjects(vehicle.root); return; }
+          const previous = original;
+          attach(vehicle, selection);
+          original = { src, vehicle };
+          if (previous) disposeObjects(previous.vehicle.root);
+        }).catch(() => {
+          if (!stopped && request === revision) callbacks.current.onFailure();
+        });
       },
-      update(windows, active, showResult) {
-        appearance = { windows, active, showResult };
+      update(windows, active) {
+        appearance = { windows, active };
         applyMaterials();
       },
       control(action) {
@@ -334,6 +436,8 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
       cancelAnimationFrame(frame);
       runtime.current = null;
       observer.disconnect();
+      themeObserver.disconnect();
+      reducedMotion.removeEventListener("change", syncTheme);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
@@ -346,6 +450,7 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
         reflective.geometry.dispose();
         reflective.dispose();
       }
+      if (original && original.vehicle !== car) disposeObjects(original.vehicle.root);
       disposeObjects(scene);
       environment.dispose();
       key.shadow.dispose();
@@ -354,16 +459,21 @@ export default function VehicleScene({ body, windows, active, showResult, onPick
     };
   }, []);
 
-  useEffect(() => { if (ready) runtime.current?.replace(body); }, [ready, body]);
-  useEffect(() => { if (ready) runtime.current?.update(windows, active, showResult); }, [ready, windows, active, showResult]);
+  useEffect(() => { if (ready) runtime.current?.replace(model); }, [ready, model]);
+  useEffect(() => { if (ready) runtime.current?.update(windows, active); }, [ready, windows, active]);
   useEffect(() => { if (ready) runtime.current?.focus(focusRequest); }, [ready, focusRequest]);
 
   return (
-    <div className="vehicle-scene">
+    <div className="vehicle-scene" data-expanded={expanded}>
       <div className="vehicle-canvas" ref={host} role="img" aria-label={label} />
-      {ready && <div className="vehicle-controls" role="group" aria-label={label}>
+      {loading && <span className="studio-loading" role="status">{loadingLabel}</span>}
+      {ready && <div className="vehicle-controls" role="group" aria-label={cameraLabel}>
         {actions.map((label, i) => <button type="button" key={label} aria-label={label} title={label}
+          className={i > 2 ? "vehicle-rotate" : undefined}
           onClick={() => runtime.current?.control(i)}>{["↺", "+", "−", "‹", "›"][i]}</button>)}
+        <button type="button" className="vehicle-expand" aria-controls="studio-viewport" aria-expanded={expanded}
+          aria-label={expanded ? collapseLabel : expandLabel} title={expanded ? collapseLabel : expandLabel}
+          onClick={() => setExpanded(value => !value)}><span aria-hidden="true" /></button>
       </div>}
     </div>
   );

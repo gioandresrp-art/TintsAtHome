@@ -1,9 +1,11 @@
 /* Cinematic Home and interactive studio */
-.brand-mark { display: block; position: relative; flex: none; width: 128px; aspect-ratio: 930 / 304; overflow: hidden; background: #000; border-radius: 3px; }
-/* Frame the central artwork in the original square JPEG at its native proportions. */
-.brand-mark img { position: absolute; width: 116.13%; max-width: none; height: auto; top: -127.63%; left: -8.06%; border-radius: 0; }
-.site-header .brand-mark { width: 110px; }
+.brand-mark { display: block; flex: none; width: 128px; }
+.brand-mark img { display: block; width: 100%; height: auto; object-fit: contain; }
+.brand-mark .brand-mark-light, html[data-theme="light"] .brand-mark--theme .brand-mark-base { display: none; }
+html[data-theme="light"] .brand-mark--theme .brand-mark-light { display: block; }
+.site-header .brand-mark { width: 116px; }
 .site-footer .brand-mark { width: 146px; }
+.academy-card .brand-mark--academy { width: clamp(126px, 17vw, 158px); margin-bottom: 18px; }
 .site-header { border-bottom-color: color-mix(in srgb, var(--site-line), transparent 30%); }
 .site-footer { border-top: 2px solid var(--site-accent); }
 .site-footer .footer-grid { padding-block: clamp(44px, 6vw, 82px); }
@@ -124,16 +126,9 @@
 .quote-back { font-weight: 700; font-size: 12px; padding: 10px; cursor: pointer; min-height: 44px; }
 
 .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.service-card { position: relative; min-height: 305px; isolation: isolate; justify-content: end; color: #fff; background: #121212; border-color: #ffffff25; border-radius: 14px; }
-.service-media { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; }
-.service-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg,#050505 0%,#080808c9 23%,#08080855 50%,transparent 78%); }
-.service-arrow { z-index: 1; top: 14px; right: 14px; }
-.service-copy { flex: none; padding: clamp(18px, 3vw, 32px); gap: 6px; }
 .service-copy h3 { font-size: clamp(20px, 2.7vw, 36px); max-width: 22ch; line-height: 1.05; }
-.service-copy p { color: #ebebeb; max-width: 46ch; }
-.service-copy span { display: inline-flex; align-items: center; gap: 6px; color: #ff7378; }
-.service-grid li:nth-child(2) img { object-position: 50% 47%; }
-.service-grid li:last-child img { object-position: center 28%; }
+.service-copy p { max-width: 46ch; }
+.service-copy span { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (max-width: 1050px) {
   .studio-grid { grid-template-columns: minmax(0,1.7fr) minmax(280px,1fr); }
@@ -179,9 +174,42 @@
 .vehicle-scene { z-index: 2; }
 .vehicle-canvas canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .vehicle-canvas canvas:active { cursor: grabbing; }
-.vehicle-controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 5px; padding: 5px; background: #0a0e16e8; border: 1px solid #ffffff37; border-radius: 10px; }
-.vehicle-controls button { width: 41px; height: 41px; border-radius: 6px; color: #fff; background: #202633; cursor: pointer; font-size: 19px; }
-.vehicle-controls button:hover { background: #3c4659; }
+.dealer-experience .studio-stage:has(.vehicle-scene) {
+  margin-bottom: 54px;
+  overflow: visible;
+}
+.dealer-experience .studio-stage:has(.vehicle-scene[data-expanded="true"]) {
+  min-height: min(66svh, 720px);
+}
+.vehicle-controls {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, 1.8vw, 16px);
+  height: 54px;
+  background: var(--site-surface);
+  border-bottom: 1px solid var(--site-line);
+}
+.vehicle-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  color: var(--site-fg);
+  cursor: pointer;
+  font-size: 21px;
+}
+.vehicle-controls button:hover, .vehicle-controls button[aria-expanded="true"] { background: var(--site-panel); }
+.vehicle-expand span {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  clip-path: polygon(0 0, 34% 0, 34% 34%, 66% 34%, 66% 0, 100% 0, 100% 34%, 66% 34%, 66% 66%, 100% 66%, 100% 100%, 66% 100%, 66% 66%, 34% 66%, 34% 100%, 0 100%, 0 66%, 34% 66%, 34% 34%, 0 34%);
+}
+.vehicle-expand[aria-expanded="true"] span { transform: scale(.78); }
 .studio-toolbar .viewer-alternative { color: #eee; border: 1px solid #ffffff33; }
 .studio-toolbar .viewer-alternative:hover { background: #353238; }
 .vehicle-tools { color: var(--site-muted); padding: 12px 16px; font-size: 12px; line-height: 1.5; }
@@ -198,18 +226,20 @@
 .vehicle-summary summary { cursor: pointer; font-weight: 700; }
 .vehicle-summary ul { list-style: disc; padding: 7px 0 0 17px; color: var(--site-muted); }
 .vehicle-summary li + li { margin-top: 4px; }
-.vehicle-mobile-body { display: none; }
+.showroom-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.showroom-picker button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; text-align: left; line-height: 1.2; }
+.showroom-picker button small { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.showroom-credit { opacity: .8; }
+.showroom-credit a { text-decoration: underline; text-underline-offset: 2px; }
 .studio-plan [data-quote-form] { padding: 13px; }
 .studio-plan [data-quote-form] form label { font-size: 12px; }
 .studio-plan [data-quote-form] form :is(input,select,textarea) { font-size: 16px; min-width: 0; }
 @media (max-width: 890px) {
-  .vehicle-mobile-body { display: flex; }
   .vehicle-experience .quote-steps { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
   .vehicle-experience .quote-steps li { border: 0; min-width: 0; }
   .vehicle-experience .quote-steps button { flex-direction: column; align-items: center; text-align: center; justify-content: start; gap: 5px; border: 1px solid var(--site-line); border-radius: 6px; padding: 5px 2px; height: 100%; font-size: clamp(8px, 2.3vw, 10px); letter-spacing: -.02em; overflow-wrap: normal; }
   .vehicle-experience .quote-fields :is(input,select) { font-size: 16px; }
-  .vehicle-controls { right: 7px; bottom: 7px; }
-  .vehicle-controls button { width: 40px; height: 40px; }
+  .vehicle-controls .vehicle-rotate { display: none; }
 }
 
 /* Window tint entry and showroom quotation */
@@ -298,21 +328,18 @@
   .tint-experience .tint-view-modes .viewer-alternative { padding-inline: 8px; }
   .tint-mobile-controls { display: block; margin-top: 10px; }
   .tint-mobile-controls.tint-text-action { display: inline-flex; }
-  .tint-mobile-controls .tint-percent { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-  .tint-mobile-controls .tint-percent button { min-height: 49px; }
-  .tint-mobile-controls .tint-percent button i { width: 19px; height: 10px; }
-  .tint-mobile-controls .tint-percent button strong { font-size: 11px; }
 }
 
 /* Dealer showroom and four-step quotation */
-.dealer-experience .tint-steps { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.dealer-experience .tint-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .vehicle-identity { margin: 12px 0; }
 .vehicle-entry-mode { margin-bottom: 8px; }
 .vehicle-catalog-state { margin: 0 0 8px; font-size: .8rem; }
 .vehicle-catalog-state:empty { margin: 0; }
 .dealer-individual button small { margin-inline-start: .45em; font-weight: 700; }
 .dealer-experience .tint-steps button b { font-size: clamp(9px, 1.5vw, 11px); }
-.dealer-experience .tint-showroom { background: linear-gradient(160deg,#b6c9d2,#6c818e 62%,#343e47); }
+.dealer-experience .tint-showroom { background: #262b33; }
+html[data-theme="light"] .dealer-experience .tint-showroom { background: #a7b5bf; }
 .dealer-experience .tint-showroom::before,
 .dealer-experience .tint-showroom::after { display: none; }
 .dealer-customize { display: grid; gap: 19px; }
@@ -342,10 +369,6 @@
 
 .dealer-glass-feedback { position: absolute; z-index: 4; top: 12px; left: 12px; max-width: calc(100% - 24px); padding: 7px 10px; color: #fff; font-size: 12px; font-weight: 700; background: #12161ce8; border: 1px solid #ffffff58; border-left: 3px solid #ed1c24; border-radius: 6px; pointer-events: none; }
 .dealer-experience .dealer-shade .tint-percent button { min-height: 75px; }
-@media (max-width: 890px) {
-  .dealer-experience .tint-mobile-controls .tint-percent { grid-template-columns: repeat(5,minmax(0,1fr)); }
-  .dealer-experience .tint-mobile-controls .dealer-shade .tint-percent button { min-height: 54px; }
-}
 
 .tint-hero { min-height: calc(100svh - 71px); }
 .tint-hero .hero-visual { inset: 0 0 0 24%; }
@@ -427,14 +450,20 @@
   .vehicle-controls button { min-width: 44px; min-height: 44px; }
 }
 .mobile-service-editorial {
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr);
-  grid-template-areas: "intro film" "actions film";
-  gap: 20px clamp(24px, 5vw, 70px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "intro" "film" "actions";
+  gap: clamp(20px, 3vw, 44px);
 }
-.mobile-service-editorial .section-intro { grid-area: intro; align-self: end; }
+.service-film-section { background: #101011; color: #fff; }
+.service-film-section .section-intro p:not(.home-kicker), .service-film-section .service-region { color: #d6d6d8; }
+.service-film-section .home-kicker, .service-film-section .location-list svg { color: #ff666d; }
+.service-film-section .home-button-secondary { border-color: #97979b; color: #fff; background: transparent; }
+.service-film-section .home-button-secondary:hover { background: #27272a; }
+.service-film-section :is(button, a):focus-visible { outline-color: #fff; }
+.mobile-service-editorial .section-intro { grid-area: intro; margin-bottom: 0; }
 .mobile-service-actions { grid-area: actions; align-self: start; }
 .mobile-service-editorial .home-button { margin-top: 0; margin-bottom: 8px; }
-.mobile-service-film { grid-area: film; position: relative; overflow: hidden; border-radius: 12px; background: #151515; }
+.mobile-service-film { grid-area: film; position: relative; margin: 0; overflow: hidden; background: #101011; }
 .mobile-service-editorial .mobile-service-film video {
   display: block; width: 100%; min-height: 0; aspect-ratio: 6.4; object-fit: contain; border: 0; border-radius: 0;
 }
@@ -448,8 +477,263 @@
 .service-model-credit { font-size: 12px; padding-block: 12px; }
 .service-model-credit a { text-decoration: underline; }
 @media (max-width: 767px) {
-  .mobile-service-editorial { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "film" "actions"; gap: 20px; }
-  .mobile-film-toggle { inset: auto 4px 4px auto; }
+  .mobile-service-film { margin-inline: calc(-1 * var(--gutter)); }
+  .mobile-film-toggle { position: static; margin: 8px var(--gutter) 0 auto; }
   .home-mobile-actions[data-camera-overlap="true"] { visibility: hidden; }
   .dealer-experience .studio-stage { scroll-margin-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* Let each application dictate the scale and crop of its photograph. */
+.home-service-editorial {
+  gap: 0 clamp(18px, 4vw, 64px);
+}
+
+.home-service-editorial > li { min-width: 0; }
+.home-service-editorial > li:is(:first-child, :nth-child(n+4)) { grid-column: 1 / -1; }
+.home-service-editorial .service-card {
+  display: grid;
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 36px);
+  border: 0;
+  border-top: 1px solid var(--site-line);
+  border-radius: 0;
+  padding-block: clamp(14px, 2.5vw, 36px);
+  background: transparent;
+  overflow: visible;
+}
+.home-service-editorial .service-card:hover { border-color: var(--site-accent-text); }
+.home-service-editorial .service-copy { padding: 0; }
+.home-service-editorial .service-media { aspect-ratio: 2; }
+.home-service-editorial > li:first-child .service-card { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.home-service-editorial > li:first-child .service-media { aspect-ratio: 1.7; }
+.home-service-editorial > li:first-child h3 {
+  max-width: 14ch;
+  font-size: clamp(28px, 4vw, 60px);
+  letter-spacing: -.065em;
+  line-height: 1;
+}
+.home-service-editorial > li:nth-child(2) .service-media img { --photo-focus: 42%; object-position: center var(--photo-focus); }
+.home-service-editorial > li:nth-child(n+4) .service-card {
+  grid-template-columns: clamp(76px, 15vw, 180px) minmax(0, 1fr);
+}
+.home-service-editorial > li:nth-child(n+4) .service-media { aspect-ratio: 1.5; }
+
+.dealer-experience .studio-viewer,
+.dealer-experience .studio-plan { border-radius: 4px; }
+.dealer-experience .studio-plan .tint-steps {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: 1px solid var(--site-line);
+}
+.dealer-experience .studio-plan .tint-steps li { border: 0; }
+.dealer-experience .tint-steps button {
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  gap: 4px;
+  height: 100%;
+  min-height: 48px;
+  padding: 4px 2px 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: clamp(9px, 1.1vw, 11px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.dealer-experience .tint-steps button[aria-current="step"] { border-color: var(--site-accent); }
+.dealer-experience .tint-steps button span { background: transparent; color: inherit; }
+.dealer-experience .dealer-shade .tint-percent button {
+  position: relative;
+  gap: 4px;
+  min-height: 58px;
+  border-radius: 4px;
+  box-shadow: none;
+  transition: border-color .16s, background-color .16s;
+}
+.dealer-experience .dealer-shade .tint-percent .tint-swatch {
+  width: min(100% - 6px, 42px);
+  height: 17px;
+  border: 1px solid #848488;
+  border-radius: 2px;
+}
+.dealer-experience .dealer-shade .tint-percent button[aria-pressed="true"] {
+  border-width: 1px;
+  outline: 1px solid var(--site-accent);
+  outline-offset: -2px;
+  background: var(--site-surface);
+}
+.dealer-experience .dealer-shade .tint-percent button:focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 999px) {
+  .site-header:has(.site-mobile[open]) { backdrop-filter: none; }
+  .site-mobile nav {
+    position: fixed;
+    inset: auto max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    max-height: min(68dvh, 550px);
+    overflow: auto;
+    border-radius: 8px;
+  }
+  .site-mobile nav a { display: flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 890px) {
+  .dealer-experience .studio-plan {
+    border-radius: 12px 12px 4px 4px;
+    box-shadow: 0 -8px 28px #0002;
+  }
+  .dealer-experience .studio-panel-toggle {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    border-radius: 4px;
+    margin-block: 6px 12px;
+    background: var(--site-panel);
+  }
+  .studio-panel-toggle span {
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    margin-inline-end: 3px;
+  }
+  .studio-panel-toggle[aria-expanded="true"] span { rotate: 225deg; }
+}
+@media (max-width: 767px) {
+  .dealer-experience .vehicle-tools .showroom-picker { margin-block: 0 10px; }
+  .dealer-experience .studio-viewer { margin-inline: calc(var(--gutter) * -.45); }
+  .dealer-experience .dealer-shade .tint-percent { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.dealer-experience :is(.showroom-picker, .tint-option-cards, .dealer-groups) button[aria-pressed="true"],
+.dealer-experience .tint-radio label:has(input:checked) {
+  border-color: var(--site-accent-text);
+  background: var(--site-panel);
+  box-shadow: inset 0 -2px var(--site-accent);
+}
+.dealer-experience .tint-radio label:has(input:focus-visible) {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dealer-experience :is(.vehicle-controls button, .vehicle-choice button, .dealer-groups button, .tint-radio label, .tint-steps button) {
+    transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, translate .12s ease;
+  }
+  .dealer-experience :is(.vehicle-controls button, .vehicle-choice button, .tint-radio label):active { translate: 0 1px; }
+}
+@media (max-width: 720px) {
+  .home-service-editorial { grid-template-columns: minmax(0, 1fr); }
+  .home-service-editorial > li:first-child .service-card { grid-template-columns: minmax(0, 1fr); }
+  .home-service-editorial .service-media { aspect-ratio: 1.9; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home-service-editorial .service-media img, .editorial-gallery-media img {
+      animation: editorial-photo-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes editorial-photo-in {
+  from { object-position: 50% calc(var(--photo-focus, 50%) + 6%); }
+  to { object-position: 50% var(--photo-focus, 50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dealer-experience .dealer-shade .tint-percent button { transition: none; }
+}
+
+/* Final quote request: details, review, confirmation */
+.studio-panel-toggle[hidden] { display: none !important; }
+.quote-contact { margin-top: 18px; }
+.quote-contact legend, #quote-details-form legend { font-weight: 700; font-size: 13px; margin-bottom: 8px; color: var(--site-fg); }
+.quote-contact .quote-fields input { font-size: 16px; }
+.quote-contact textarea, .quote-another textarea { width: 100%; margin-top: 6px; padding: 8px; font-size: 16px; color: var(--site-fg); background: var(--site-panel); border: 1px solid var(--site-line); border-radius: 5px; resize: vertical; }
+.quote-fields input:user-invalid { border-color: var(--site-accent); }
+
+.quote-review h4, .quote-confirmation h4, .quote-another h4 { font-size: clamp(18px, 1.7vw, 22px); font-weight: 700; letter-spacing: -.03em; color: var(--site-fg); }
+.quote-review > p { margin: 4px 0 14px; }
+.quote-review dl { border-top: 1px solid var(--site-line); }
+.quote-review-row { display: grid; grid-template-columns: minmax(84px, 30%) minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--site-line); font-size: 13px; }
+.quote-review-row dt { color: var(--site-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.quote-review-row dd { color: var(--site-fg); min-width: 0; overflow-wrap: anywhere; }
+.quote-review-row em { color: var(--site-muted); font-style: normal; }
+.quote-review-edit { color: var(--site-accent-text); font-size: 12px; font-weight: 700; min-height: 32px; padding: 0 2px; cursor: pointer; }
+.quote-review-edit:hover { text-decoration: underline; text-underline-offset: 3px; }
+.quote-review-glass, .quote-review-contact { display: grid; gap: 3px; }
+.quote-review-glass > span { display: flex; justify-content: space-between; gap: 10px; }
+.quote-review-glass b { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.quote-review-contact span:not(:first-child) { color: var(--site-muted); }
+.quote-review-note { font-style: italic; }
+.quote-review-missing { display: grid; justify-items: start; gap: 2px; margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--site-accent); background: var(--site-panel); font-size: 12px; }
+.quote-review-missing button { color: var(--site-accent-text); font-weight: 700; min-height: 30px; cursor: pointer; text-align: left; }
+.quote-review-error { margin-top: 12px !important; padding: 10px 12px; border-radius: 6px; color: var(--site-fg) !important; background: color-mix(in srgb, var(--site-accent) 14%, var(--site-surface)); border: 1px solid color-mix(in srgb, var(--site-accent) 45%, transparent); }
+
+.quote-submit { min-height: 50px; padding-inline: 26px; font-size: 15px; }
+.quote-submit:disabled { cursor: default; }
+.quote-spinner { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: quote-spin .8s linear infinite; }
+@keyframes quote-spin { to { rotate: 1turn; } }
+
+.quote-confirmation { display: grid; justify-items: start; gap: 4px; padding-block: 8px 4px; }
+.quote-confirmation-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 50%; color: var(--site-on-red, #fff); background: var(--site-accent); }
+.quote-confirmation h4:focus { outline: none; }
+.quote-confirmation h4:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 4px; }
+.quote-confirmation > p { max-width: 46ch; }
+.quote-reference { margin-top: 12px !important; padding: 8px 12px; border: 1px dashed var(--site-line); border-radius: 6px; font-size: 12px !important; }
+.quote-reference strong { color: var(--site-fg); letter-spacing: .06em; font-variant-numeric: tabular-nums; margin-inline-start: 6px; }
+.quote-confirmation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; }
+.quote-confirmation-actions .quote-back { display: inline-flex; align-items: center; color: var(--site-fg); }
+.quote-whatsapp { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-top: 6px; color: var(--site-muted); font-size: 12px; font-weight: 600; }
+.quote-whatsapp:hover { color: var(--site-fg); }
+.quote-whatsapp svg { color: #25d366; }
+
+.quote-another { display: grid; gap: 10px; }
+.quote-another > p { margin-top: -4px; }
+.quote-service-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.quote-service-grid button { min-height: 52px; padding: 8px 12px; text-align: left; font-size: 13px; font-weight: 650; color: var(--site-fg); border: 1px solid var(--site-line); border-radius: 6px; cursor: pointer; transition: border-color .18s, background-color .18s; }
+.quote-service-grid button:hover { border-color: color-mix(in srgb, var(--site-fg) 40%, var(--site-line)); }
+.quote-service-grid button[aria-pressed="true"] { border-color: var(--site-accent); background: var(--site-panel); }
+.quote-another-form { display: grid; gap: 10px; padding-top: 6px; }
+.quote-another-form .quote-submit { justify-self: start; }
+.quote-another-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.quote-another-contact strong { color: var(--site-fg); }
+.quote-another-details { display: grid; font-size: 12px; color: var(--site-muted); }
+.quote-another-details input { width: 100%; max-width: 160px; min-height: 43px; margin-top: 4px; padding: 5px 7px; font-size: 16px; color: var(--site-fg); border: 1px solid var(--site-line); border-radius: 5px; background: var(--site-panel); }
+.quote-another-details input:user-invalid { border-color: var(--site-accent); }
+.quote-another > .quote-back { justify-self: start; }
+
+@media (max-width: 890px) {
+  .dealer-experience .quote-step-actions .quote-submit { flex: 1; }
+}
+@media (max-width: 420px) {
+  .quote-review-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .quote-review-row dd { grid-column: 1 / -1; grid-row: 2; }
+  .quote-review-edit { grid-row: 1; grid-column: 2; }
+  .quote-service-grid { grid-template-columns: 1fr; }
+  .quote-confirmation-actions .home-button { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quote-confirmation, .quote-review, .quote-another { animation: quote-enter .38s cubic-bezier(.22, 1, .36, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quote-spinner { animation-duration: 2.4s; }
+}
+@keyframes quote-enter { from { opacity: .4; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+
+/* Security check (Turnstile, interaction-only): invisible for most visitors, a quiet line otherwise. */
+.quote-challenge { margin-top: 12px; display: grid; gap: 8px; }
+.quote-challenge:has(> div:empty):not(:has(p, .quote-challenge-failed)) { display: none; }
+.quote-challenge-status { margin: 0; font-size: 0.875rem; opacity: 0.75; }
+.quote-challenge-failed { display: grid; gap: 8px; padding: 10px 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--site-accent, #d11f2f) 45%, transparent); }
+.quote-challenge-failed p { margin: 0; }
+.quote-challenge-failed a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: underline; }
+.quote-challenge-failed .quote-review-edit { justify-self: start; }
+
+/* Optional promotional consent (src/components/marketingConsent.tsx): unchecked by default, never required. */
+.marketing-consent { display: flex; gap: 9px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 1.45; cursor: pointer; text-align: start; }
+.marketing-consent input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--site-accent); }
+.marketing-consent small { display: block; margin-top: 2px; font-size: 12px; color: var(--site-muted); }
+.marketing-consent a { color: var(--site-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.marketing-consent input:focus-visible { outline: 2px solid var(--site-focus); outline-offset: 2px; }

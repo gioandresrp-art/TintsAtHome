@@ -17,7 +17,7 @@ Después de la autorización, crear un proyecto separado de Vercel para las prue
 | Variable | Configuración para pruebas |
 | --- | --- |
 | `TINTS_STAGING` | `1`. Activa `noindex, nofollow` y aísla la analítica. |
-| `TINTS_STAGING_GTM_ID` | Opcional. Identificador de un contenedor de pruebas. Dejar vacío para probar sin GTM. |
+| `TINTS_STAGING_GTM_ID`, `TINTS_STAGING_GTM_AUTH`, `TINTS_STAGING_GTM_PREVIEW` | Opcionales y solo para Preview. Cargan el contenedor a través de un entorno de GTM (`gtm_auth` y `env-N`), nunca su versión publicada. Hacen falta las tres; vacías, Preview no carga GTM. |
 | `RESEND_API_KEY` | Clave de servidor con permiso de envío y alcance limitado al dominio remitente. |
 | `RESEND_FROM_EMAIL` | Remitente de un dominio o subdominio verificado en Resend. |
 | `UPSTASH_REDIS_REST_URL` | Endpoint REST del Redis que aplica los límites compartidos. |

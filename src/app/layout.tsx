@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./home.css";
 import "./home-studio.css";
+import "./editorial.css";
 import { getPreferences } from "./preferences";
 import english from "@/locales/en.json";
 import spanish from "@/locales/es.json";
@@ -14,6 +15,8 @@ import { Footer } from "@/components/footer";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { PPFProvider } from "@/context/ppf";
+import { ConsentBanner } from "@/components/consent";
+import { consentDefaultsScript } from "@/utils/consentDefaults";
 
 export const viewport: Viewport = {
   themeColor: "#ED1C24",
@@ -27,7 +30,16 @@ const montserrat = localFont({
 });
 
 const isStaging = process.env.TINTS_STAGING === "1" || process.env.VERCEL_ENV === "preview";
-const gtmId = isStaging ? process.env.TINTS_STAGING_GTM_ID?.trim() : "GTM-5X767H55";
+/**
+ * Staging loads GTM only through a GTM environment (gtm_auth + gtm_preview), which serves that environment's version,
+ * never the live one; without the three variables there is no GTM at all. The page is marked tah_environment=preview so
+ * the container can block the advertising tags and send GA4 in debug mode (excluded by GA4's developer-traffic filter).
+ */
+const env = (name: string, format: RegExp) => { const value = process.env[name]?.trim(); return value && format.test(value) ? value : undefined; };
+const stagingGtm = { id: env("TINTS_STAGING_GTM_ID", /^GTM-[A-Z0-9]{4,12}$/), auth: env("TINTS_STAGING_GTM_AUTH", /^[A-Za-z0-9_-]{8,64}$/),
+  preview: env("TINTS_STAGING_GTM_PREVIEW", /^env-[0-9]{1,4}$/) };
+const gtm = !isStaging ? { gtmId: "GTM-5X767H55" }
+  : stagingGtm.id && stagingGtm.auth && stagingGtm.preview ? { gtmId: stagingGtm.id, auth: stagingGtm.auth, preview: stagingGtm.preview } : undefined;
 
 export const metadata: Metadata = {
   title: "Tints at Home | Window Tinting Experts",
@@ -62,7 +74,10 @@ export default async function RootLayout({
   return (
     <html lang={locale} data-theme={theme} className="scroll-smooth">
       <head>
-        {gtmId && <GoogleTagManager gtmId={gtmId} />}
+        {/* Consent Mode defaults run before GTM loads. */}
+        <script id="consent-defaults" dangerouslySetInnerHTML={{ __html: consentDefaultsScript }} />
+        {isStaging && <script id="tah-environment" dangerouslySetInnerHTML={{ __html: "window.dataLayer=window.dataLayer||[];dataLayer.push({tah_environment:'preview'});" }} />}
+        {gtm && <GoogleTagManager {...gtm} />}
       </head>
       <body className={montserrat.className}>
         <TranslateProvider locale={locale} messages={messages}>
@@ -74,6 +89,7 @@ export default async function RootLayout({
                 <div id="main-content" tabIndex={-1} className="site-content">{children}</div>
                 {!isStaging && <Analytics />}
                 <Footer locale={locale} />
+                <ConsentBanner locale={locale} />
               </TintProvider>
             </PPFProvider>
           </SwitchProvider>

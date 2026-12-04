@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { FormattedMessage } from "react-intl";
 import { CustomButton } from "../customButton";
@@ -10,7 +10,7 @@ import { HeroSectionProps } from "@/types/globalTypes";
 const ModelViewer = dynamic(() => import("../modelViewer"), {
   ssr: false,
   loading: () => (
-    <div role="status" className="flex h-[400px] w-[300px] items-center justify-center px-4 sm:w-[400px] md:w-[600px] lg:w-[700px] xl:w-[900px]">
+    <div role="status" className="flex h-[400px] w-full items-center justify-center px-4">
       <FormattedMessage id="modelViewer.loading" />
     </div>
   ),
@@ -24,18 +24,19 @@ export function Model3d({
   tintName,
   children,
 }: HeroSectionProps) {
+  const reduceMotion = useReducedMotion();
   return (
-    <div className="w-full h-fit flex justify-center py-[80px] bg-white">
-      <div className="w-[90%] h-full flex flex-col-reverse gap-[40px] items-center justify-between xl:flex-row">
+    <div className="w-full h-fit flex justify-center py-[80px] bg-[var(--site-surface)]">
+      <div className="w-[90%] max-w-[74rem] grid gap-8 items-center xl:grid-cols-2">
         {/* Left side */}
         <motion.div
-          initial={{ x: -100, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
+          initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-          className="w-full h-full flex flex-col gap-[20px]">
-          <h1 className="text-2xl font-bold text-center xl:text-5xl">
+          className="min-w-0 w-full flex flex-col gap-5">
+          <h2 className="text-2xl font-bold text-center xl:text-5xl">
             <FormattedMessage id={titleId} />
-          </h1>
+          </h2>
           <div className="h-fit w-[100%] flex flex-col gap-[30px] text-sm xl:text-lg">
             {children} {/* Accordion */}
           </div>
@@ -48,9 +49,9 @@ export function Model3d({
 
         {/* Right side */}
         <motion.div
-          initial={{ x: 100, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }}>
+          initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }} className="min-w-0 w-full order-first xl:order-none">
           <div className="relative bg-[#F2F2F2] h-[400px] rounded-lg overflow-hidden flex items-center lg:h-[500px] shadow-xl">
             {tintName && (
               <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-2">
@@ -63,7 +64,7 @@ export function Model3d({
               src={modelSrc}
               fallbackImage={fallbackImage}
               alt="3D Model"
-              className="h-[400px] lg:h-[700px] w-[300px] sm:w-[400px] md:w-[600px] lg:w-[700px] xl:w-[900px]"
+              className="h-full w-full"
             />
           </div>
         </motion.div>

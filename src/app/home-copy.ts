@@ -1,8 +1,9 @@
 export const homeCopy = {
   en: {
-    hero: ["Beat the heat.", "Elevate your drive."],
-    tagline: "Experience a cooler, more comfortable and protected vehicle. Professionally installed at your home or our shop.",
-    tintQuote: "Customize Your Window Tint",
+    heroTitle: ["Window Tint.", "Redefined."],
+    heroQuote: "Customize Your Tint",
+    heroServices: ["Automotive", "Residential", "Commercial"],
+    tagline: "Beat the heat. Elevate your drive.",
     explore: "Explore Our Services",
     benefits: ["UV Protection", "Heat Reduction", "Mobile Installation"],
     studio: "Window Tint Studio", studioTitle: "Find your shade.",
@@ -23,7 +24,7 @@ export const homeCopy = {
     details: "Explore service",
     difference: "Experience the difference",
     differenceTitle: "What a thin layer can do.",
-    differenceIntro: "Window film changes how sunlight moves through glass while keeping the view.",
+    differenceIntro: "Florida sun can turn a parked car into a hot seat. Window film changes how sunlight moves through glass while keeping the view.",
     education: [
       ["UV protection", "Helps block UV rays that pass through glass."],
       ["Solar heat", "Reduces the heat you feel from direct sun."],
@@ -50,9 +51,10 @@ export const homeCopy = {
     formNav: "Contact actions",
   },
   es: {
-    hero: ["Menos calor.", "Más comodidad.", "Mayor protección."],
-    tagline: "Disfruta de un vehículo más fresco, cómodo y protegido. Instalación profesional a domicilio o en nuestro taller.",
-    tintQuote: "Personaliza tu polarizado",
+    heroTitle: ["Window Tint.", "A otro nivel."],
+    heroQuote: "Personaliza tus vidrios",
+    heroServices: ["Automotriz", "Residencial", "Comercial"],
+    tagline: "Menos calor. Más comodidad. Mayor protección.",
     explore: "Explora nuestros servicios",
     benefits: ["Protección UV", "Menos calor", "Instalación a domicilio"],
     studio: "Estudio de polarizado", studioTitle: "Encuentra tu tono.",
@@ -73,7 +75,7 @@ export const homeCopy = {
     details: "Explorar servicio",
     difference: "Experimenta la diferencia",
     differenceTitle: "Lo que puede hacer una capa fina.",
-    differenceIntro: "La película cambia cómo pasa la luz solar por el vidrio y conserva la vista.",
+    differenceIntro: "El sol de Florida puede calentar el interior de un auto estacionado. La película cambia cómo pasa la luz solar por el vidrio y conserva la vista.",
     education: [
       ["Protección UV", "Ayuda a bloquear los rayos UV que atraviesan el vidrio."],
       ["Calor solar", "Reduce el calor que sientes bajo el sol directo."],
