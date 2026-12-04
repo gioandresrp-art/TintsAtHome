@@ -1,5 +1,7 @@
 "use client";
 
+import { readCampaignTracking } from "@/utils/campaignTracking";
+
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import CheckRounded from "@mui/icons-material/CheckRounded";
 import WhatsApp from "@mui/icons-material/WhatsApp";
@@ -80,19 +82,6 @@ type Payload = { contact: Omit<ContactDraft, "marketing">; marketing?: boolean; 
   locale: Locale; turnstile: string; detailingService?: string; zip?: string;
   /** Which form sent it, for analytics only: "configurator", "contact_form" or "another_service". */
   flow: string };
-const trackingKeys = ["ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
-
-/** Campaign parameters of the landing URL, kept for this visit only so they survive in-page navigation. */
-function tracking(): Record<string, string> {
-  const current = Object.fromEntries(Array.from(new URLSearchParams(window.location.search).entries())
-    .filter(([key, value]) => trackingKeys.includes(key) && value.length <= 120));
-  try {
-    if (Object.keys(current).length) sessionStorage.setItem("tah-tracking", JSON.stringify(current));
-    else return JSON.parse(sessionStorage.getItem("tah-tracking") ?? "{}");
-  } catch { /* storage unavailable */ }
-  return current;
-}
-
 /**
  * Sends one request at a time to /api/quotes and resolves with the server's reference only when the database accepted it.
  * The request ID stays the same while the content does not change, so a retry after a timeout never creates a second lead.
@@ -112,7 +101,7 @@ export function useQuoteSubmission(onChallengeUsed?: () => void) {
     let reference: string | null = null;
     let error: Failure | "network" = "network";
     // The promotional consent travels only when given, with the version of the wording the visitor saw.
-    const body = { website, vehicle, zip: vehicle ? undefined : zip, language: locale, tracking: tracking(),
+    const body = { website, vehicle, zip: vehicle ? undefined : zip, language: locale, tracking: readCampaignTracking(),
       marketing: marketing ? { optIn: true, notice: marketingNoticeVersion } : undefined, contact: {
       firstName: contact.firstName.trim(), lastName: contact.lastName.trim(), email: contact.email.trim(), phone: contact.phone.trim(),
       tintingService: service, detailingService, message: contact.message.trim(),

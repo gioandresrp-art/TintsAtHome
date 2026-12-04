@@ -11,6 +11,7 @@ import { getPreferences } from "../../preferences";
 import english from "@/locales/en.json";
 import spanish from "@/locales/es.json";
 import { canonical, siteOrigin } from "../../siteSeo";
+import { localPages, localPath, localSlugs } from "../../local/localPages";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -64,6 +65,8 @@ export default async function ServicePage({ params }: Props) {
     {isTint && <section className="editorial-shell editorial-service-benefits">
       <h2>{es ? "Películas publicadas" : "Published films"}</h2>
       <FilmComparison locale={locale} />
+      <h2>{es ? "Polarizado por zona" : "Window tinting by area"}</h2>
+      <ul>{localSlugs.map(area => <li key={area}><Link href={localPath(locale, area)}>{localPages[area][locale].title}</Link></li>)}</ul>
     </section>}
     <ContactUs quoteService={quoteServiceBySlug[slug]} quoteHref={isTint ? "/#configure" : undefined} />
   </main>;

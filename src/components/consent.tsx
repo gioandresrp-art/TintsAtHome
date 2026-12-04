@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { track } from "@/utils/analytics";
 import { consentStorageKey as storageKey, consentVersion as version } from "@/utils/consentDefaults";
+import { clearCampaignTracking } from "@/utils/campaignTracking";
 
 /**
  * Consent banner for Google Consent Mode v2 (defaults: src/utils/consentDefaults.ts).
@@ -73,7 +74,12 @@ export function ConsentBanner({ locale }: { locale: "en" | "es" }) {
   }, []);
 
   if (!open) return null;
-  const choose = (choice: Choice) => { apply(choice); setOpen(false); setDetails(false); };
+  const choose = (choice: Choice) => {
+    if (!choice.ads) clearCampaignTracking();
+    apply(choice);
+    setOpen(false);
+    setDetails(false);
+  };
 
   return <section className="consent-banner" data-expanded={details} role="region" aria-labelledby="consent-title">
     <h2 id="consent-title">{t.title}</h2>

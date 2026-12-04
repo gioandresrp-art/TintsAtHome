@@ -1,0 +1,43 @@
+.page :global(.local-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1.5rem;
+}
+
+.page :global(.local-actions) a,
+.language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.page :global(.local-actions) a:not(:global(.home-button)),
+.language, .quote > div:first-child > a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.answer, .quote > div:first-child {
+  max-width: 58ch;
+}
+
+.page :global(.editorial-lead),
+.page :global(.editorial-service-benefits) li p {
+  color: inherit;
+}
+
+.quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+  scroll-margin-top: 6rem;
+}
+
+.quote :global([data-quote-form]) { width: 100%; }
+
+@media (max-width: 760px) {
+  .quote { grid-template-columns: minmax(0, 1fr); }
+}
