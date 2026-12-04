@@ -163,6 +163,7 @@ export default async function Home() {
             <p className="home-kicker"><span />{copy.mobile}</p>
             <h2>{copy.mobileTitle}</h2>
             <p>{copy.mobileText}</p>
+            <p>{copy.otherInstallation}</p>
           </div>
           <MobileServiceVideo locale={locale} label={copy.mobile} />
           <div className="mobile-service-actions">

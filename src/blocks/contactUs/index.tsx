@@ -10,7 +10,7 @@ import { trackContact } from "@/utils/analytics";
 
 const contactMethods = { phone: "phone", email: "email", whatsapp: "whatsapp", instagram: "social", location: "location" } as const;
 
-export const ContactUs = ({ quoteService, quoteHref }: { quoteService?: string; quoteHref?: string }) => {
+export const ContactUs = ({ quoteService, quoteHref, messageHint }: { quoteService?: string; quoteHref?: string; messageHint?: string }) => {
   const iconsInformation = getSocialMediaMap();
 
   return (
@@ -71,7 +71,7 @@ export const ContactUs = ({ quoteService, quoteHref }: { quoteService?: string; 
               </div>
             </div>
           </div>
-          {quoteHref ? <Link href={quoteHref} className="home-button home-button-primary"><FormattedMessage id="block.model3d.square.button" /></Link> : <QuoteForm key={quoteService} initialService={quoteService} />}
+          {quoteHref ? <Link href={quoteHref} className="home-button home-button-primary"><FormattedMessage id="block.model3d.square.button" /></Link> : <QuoteForm key={quoteService} initialService={quoteService} messageHint={messageHint} />}
         </div>
       </div>
     </section>

@@ -17,8 +17,9 @@ import { MarketingConsent } from "@/components/marketingConsent";
 export const QuoteForm = ({
   initialService = "Automotive Tinting",
   requestDetails,
+  messageHint,
   vehicle, submitQuote, submitDisabled, verification, excludeAutomotive = false,
-}: { initialService?: string; requestDetails?: string; vehicle?: QuoteConfiguration; submitQuote?: (form: QuoteFormValues, website: FormDataEntryValue | null) => Promise<void>; submitDisabled?: boolean; verification?: ReactNode; excludeAutomotive?: boolean }) => {
+}: { initialService?: string; requestDetails?: string; messageHint?: string; vehicle?: QuoteConfiguration; submitQuote?: (form: QuoteFormValues, website: FormDataEntryValue | null) => Promise<void>; submitDisabled?: boolean; verification?: ReactNode; excludeAutomotive?: boolean }) => {
   const { formatMessage, locale } = useIntl();
   const fieldPrefix = useId();
   const initialForm: QuoteFormValues = {
@@ -129,14 +130,18 @@ export const QuoteForm = ({
                   ))}
                 </select>
               ) : field.multiline ? (
-                <textarea
-                  id={fieldPrefix + field.id}
-                  name={field.id}
-                  rows={4}
-                  value={form[field.id]}
-                  onChange={handleChange}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                />
+                <>
+                  {field.id === "message" && messageHint && <p id={fieldPrefix + "message-hint"} className="mb-2 text-sm paragraph-primary">{messageHint}</p>}
+                  <textarea
+                    id={fieldPrefix + field.id}
+                    name={field.id}
+                    aria-describedby={field.id === "message" && messageHint ? fieldPrefix + "message-hint" : undefined}
+                    rows={4}
+                    value={form[field.id]}
+                    onChange={handleChange}
+                    className="w-full p-2 border border-gray-300 rounded-md"
+                  />
+                </>
               ) : (
                 <input
                   type={field.type || "text"}

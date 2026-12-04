@@ -12,8 +12,6 @@ export function FilmComparison({ locale }: { locale: "es" | "en" }) {
     {catalog.flatMap(area => area.content.films.map(film => <article key={area.portfolio + ":" + film.id}>
       <p className="editorial-kicker">{area.portfolio === "miami" ? "Miami" : "Orlando"}</p>
       <h3>{film.name[locale]}</h3>
-      {film.benefits && <p>{film.benefits[locale]}</p>}
-      {film.warranty && <p><strong>{es ? "Garantía" : "Warranty"}</strong> · {film.warranty[locale]}</p>}
       <p>{film.shades.map(shade => shade + "%").join(" · ")} VLT</p>
     </article>))}
   </div>;

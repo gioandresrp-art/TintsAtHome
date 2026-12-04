@@ -13,6 +13,7 @@ import spanish from "@/locales/es.json";
 import { canonical, siteOrigin } from "../../siteSeo";
 import { localPages, localPath, localSlugs } from "../../local/localPages";
 import { miamiContent } from "../miamiContent";
+import { propertyQuotePrompt, serviceFaq, serviceInstallation } from "../serviceFacts";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -22,6 +23,8 @@ const findService = (slug: string) => slug === "carwash"
   ? carWashIncludes
   : servicesArray.find(service => service.service === slug);
 const detailingTitle = { es: "Detallado automotriz", en: "Auto detailing" };
+const hasKey = <T extends object>(object: T, key: string): key is keyof T & string =>
+  Object.prototype.hasOwnProperty.call(object, key);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [{ slug }, { locale }] = await Promise.all([params, getPreferences()]);
@@ -29,9 +32,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!service) notFound();
   const messages: Record<string, string> = locale === "es" ? { ...english, ...spanish } : english;
   const descriptionKey = service.description || service.benefits[0]?.description;
+  const title = slug === "carwash" ? detailingTitle[locale] : messages[service.title];
+  const localTitle = slug !== "automotive-tinting" && hasKey(miamiContent, slug) ? miamiContent[slug][locale].title : title;
   return {
     alternates: canonical(`/services/${slug}`),
-    title: `${slug === "carwash" ? detailingTitle[locale] : messages[service.title]} | Tints At Home`,
+    title: `${localTitle} | Tints At Home`,
     ...(descriptionKey && { description: messages[descriptionKey] }),
   };
 }
@@ -43,7 +48,9 @@ export default async function ServicePage({ params }: Props) {
   const messages: Record<string, string> = locale === "es" ? { ...english, ...spanish } : english;
   const es = locale === "es";
   const isTint = slug === "automotive-tinting";
-  const miami = Object.hasOwn(miamiContent, slug) ? miamiContent[slug as keyof typeof miamiContent] : undefined;
+  const miami = hasKey(miamiContent, slug) ? miamiContent[slug] : undefined;
+  const installation = hasKey(serviceInstallation, slug) ? serviceInstallation[slug][locale] : undefined;
+  const faqs = hasKey(serviceFaq, slug) ? serviceFaq[slug][locale] : undefined;
   const title = slug === "carwash" ? detailingTitle[locale] : messages[service.title];
   const kind = slug === "residential-tinting" || slug === "commercial-tinting" ? "architecture"
     : slug === "paint-protection-film" || slug === "ceramic-coating" ? "finish" : "vehicle";
@@ -51,11 +58,13 @@ export default async function ServicePage({ params }: Props) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
       "@context": "https://schema.org", "@type": "Service", name: title,
       url: canonical(`/services/${slug}`).canonical, provider: { "@id": `${siteOrigin}/#organization`, "@type": "Organization", name: "Tints At Home" },
+      ...(installation && { areaServed: (isTint ? ["Miami", "Orlando"] : ["Miami"]).map(name => ({ "@type": "City", name })) }),
     }).replace(/</g, "\\u003c") }} />
     <FloatingButton />
     <section className="editorial-shell editorial-service-hero">
       <div><p className="editorial-kicker">Tints At Home</p>
         <h1 className="editorial-title">{title}</h1>
+        {installation && <p>{installation}</p>}
         <p className="editorial-lead">{messages[service.description || service.benefits[0]?.description]}</p>
         <Link className="home-button home-button-primary" href={isTint ? "/#configure" : "#contact"}>
           {isTint ? (es ? "Configurar en 3D" : "Configure in 3D") : (es ? "Solicitar cotización" : "Request a quote")}
@@ -83,6 +92,13 @@ export default async function ServicePage({ params }: Props) {
       <h2>{es ? "Polarizado por zona" : "Window tinting by area"}</h2>
       <ul>{localSlugs.map(area => <li key={area}><Link href={localPath(locale, area)}>{localPages[area][locale].title}</Link></li>)}</ul>
     </section>}
-    <ContactUs quoteService={quoteServiceBySlug[slug]} quoteHref={isTint ? "/#configure" : undefined} />
+    {faqs && <section className="editorial-shell editorial-service-benefits" aria-labelledby="service-faq">
+      <h2 id="service-faq">{es ? "Preguntas frecuentes" : "Frequently asked questions"}</h2>
+      <dl className="pr-12 sm:pr-0">{faqs.map(([question, answer]) => <div key={question} className="py-3">
+        <dt className="font-semibold">{question}</dt><dd>{answer}</dd>
+      </div>)}</dl>
+    </section>}
+    <ContactUs quoteService={quoteServiceBySlug[slug]} quoteHref={isTint ? "/#configure" : undefined}
+      messageHint={kind === "architecture" ? propertyQuotePrompt[locale] : undefined} />
   </main>;
 }
