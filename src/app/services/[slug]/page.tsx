@@ -12,6 +12,7 @@ import english from "@/locales/en.json";
 import spanish from "@/locales/es.json";
 import { canonical, siteOrigin } from "../../siteSeo";
 import { localPages, localPath, localSlugs } from "../../local/localPages";
+import { miamiContent } from "../miamiContent";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -42,6 +43,7 @@ export default async function ServicePage({ params }: Props) {
   const messages: Record<string, string> = locale === "es" ? { ...english, ...spanish } : english;
   const es = locale === "es";
   const isTint = slug === "automotive-tinting";
+  const miami = Object.hasOwn(miamiContent, slug) ? miamiContent[slug as keyof typeof miamiContent] : undefined;
   const title = slug === "carwash" ? detailingTitle[locale] : messages[service.title];
   const kind = slug === "residential-tinting" || slug === "commercial-tinting" ? "architecture"
     : slug === "paint-protection-film" || slug === "ceramic-coating" ? "finish" : "vehicle";
@@ -62,6 +64,19 @@ export default async function ServicePage({ params }: Props) {
       <div className="editorial-service-media">{service.media ? <video src={service.media} poster={service.image} controls playsInline preload="none" className="h-full w-full object-cover" /> : <Image src={service.image} alt={messages[service.title]} fill sizes="(max-width: 680px) 92vw, 50vw" priority />}</div>
     </section>
     <ServiceDetails />
+    {miami && <section className="editorial-shell editorial-service-benefits">
+      <h2>{miami[locale].title}</h2>
+      <p className="editorial-lead">{miami[locale].body}</p>
+      <Link className="home-button home-button-primary" href={isTint ? "/#configure" : "#contact"}>{miami[locale].next}</Link>
+      <h3>{es ? "Servicios relacionados" : "Related services"}</h3>
+      <ul>
+        {miami.related.map(related => {
+          const service = findService(related);
+          return service && <li key={related}><Link href={`/services/${related}`}>{messages[service.title]}</Link></li>;
+        })}
+        <li><Link href={localPath(locale, "mobile-window-tinting-miami")}>{localPages["mobile-window-tinting-miami"][locale].title}</Link></li>
+      </ul>
+    </section>}
     {isTint && <section className="editorial-shell editorial-service-benefits">
       <h2>{es ? "Películas publicadas" : "Published films"}</h2>
       <FilmComparison locale={locale} />
