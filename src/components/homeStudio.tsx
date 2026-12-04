@@ -16,7 +16,7 @@ import { useTurnstile } from "./turnstileChallenge";
 import { knownContact, readQuoteSession, rememberQuoteSession } from "./vehicleStudio/quoteSession";
 import { AnotherQuote, ContactFields, QuoteConfirmation, QuoteReview, contactComplete, emptyContact, requestCopy, useQuoteSubmission,
   type ContactDraft, type ReviewRow } from "./vehicleStudio/quoteRequest";
-import { trackOnce } from "@/utils/analytics";
+import { track, trackOnce } from "@/utils/analytics";
 
 const reviewStep = 4;
 
@@ -36,14 +36,12 @@ export function HomeStudio({ locale, load3d }: {
   const [focusRequest, setFocusRequest] = useState<FocusRequest>({});
   const [windows, setWindows] = useState<Partial<Record<Pane, ShadeChoice>>>({});
   const [film, setFilm] = useState<number | null>(null);
-  const [in3d, setIn3d] = useState(true);
+  const [in3d, setIn3d] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [installation, setInstallation] = useState<number | null>(null);
   const [zip, setZip] = useState(() => readQuoteSession().zip);
-  const [started, setStarted] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
-  const stage = useRef<HTMLDivElement>(null);
   const plan = useRef<HTMLElement>(null);
   // Contact details live in memory only, so they can be reused for another request during this visit.
   const [contact, setContact] = useState<ContactDraft>(() => ({ ...emptyContact, ...knownContact() }));
@@ -58,20 +56,10 @@ export function HomeStudio({ locale, load3d }: {
   const submission = useQuoteSubmission(challenge.reset);
   const rq = requestCopy[locale];
 
-  useEffect(() => {
-    if (!stage.current || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setStarted(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: "140px" });
-    observer.observe(stage.current);
-    return () => observer.disconnect();
-  }, []);
-
   const go = (next: number) => {
+    if (next === step) return;
     if (next > step) trackOnce("quote_start:configurator", "quote_start", { quote_flow: "configurator" });
+    track("quote_step_view", { quote_flow: "configurator", quote_step: next + 1, previous_step: step + 1 });
     // Only the configuration, never the contact details or the ZIP. Once per distinct configuration.
     if (next === reviewStep) {
       const configured = { vehicle_body: body, glass_count: requested.length, film_selected: film === null ? "none" : films[film],
@@ -180,7 +168,6 @@ export function HomeStudio({ locale, load3d }: {
     setSceneFailed(false);
     setSelected([]);
     setFocusRequest({});
-    setStarted(true);
   };
 
   const editingGlass = (step === 1 || step === 2) && active.length > 0;
@@ -217,6 +204,7 @@ export function HomeStudio({ locale, load3d }: {
     bodyConfirmed.current = false;
     setModel(showroomModels[0]);
     setSceneFailed(false);
+    setIn3d(false);
     setRound(value => value + 1);
     setReference("");
     setStep(0);
@@ -245,55 +233,14 @@ export function HomeStudio({ locale, load3d }: {
     {items.length ? <ul>{items.map((value, index) => <li key={index}>{value}</li>)}</ul> : <p>{ui.empty}</p>}
   </div>;
 
+  const bodyPicker = <div className="vehicle-choice showroom-picker" role="group" aria-label={es ? "Carrocería de referencia" : "Reference body style"}>
+    {showroomModels.map(option => <button key={option.id} type="button" aria-pressed={model.id === option.id}
+      onClick={() => chooseModel(option)}><small>{ui.bodies[bodyTypes.indexOf(option.body)]}</small>{in3d && option.title}</button>)}
+  </div>;
+
   return (
     <div className="studio-grid vehicle-experience tint-experience dealer-experience" id="contact">
-      <div className="studio-viewer" id="tint-preview">
-        <div className="studio-toolbar">
-          <span><ThreeDRotation fontSize="small" aria-hidden="true" /> {ui.tint}</span>
-          <div className="tint-view-modes">
-            {editingGlass && <button type="button" className="viewer-alternative" aria-pressed={showResult}
-              onClick={() => setShowResult(value => !value)}>{es ? "Resultado" : "Result"}</button>}
-            <button type="button" className="viewer-alternative"
-              onClick={() => { setIn3d(value => !value); setStarted(true); }}>{in3d ? (es ? "Vista 2D" : "2D view") : (es ? "Vista 3D" : "3D view")}</button>
-          </div>
-        </div>
-        <div className="studio-stage tint-showroom" id="studio-viewport" ref={stage}>
-          {!in3d ? <VehicleGlassDiagram body={body} panes={supported} active={highlighted} windows={windows}
-            label={label} title={es ? "Vista 2D de cristales" : "2D glass view"} pick={pane => toggleGlass([pane], true)} /> :
-            started && !sceneFailed ? (
-            <VehicleScene model={model} loadingLabel={es ? "Cargando modelo 3D…" : "Loading 3D model…"} windows={windows} active={highlighted}
-              focusRequest={focusRequest} onPick={pane => toggleGlass([pane], true)} onFailure={() => setSceneFailed(true)}
-              label={ui.label} actions={[ui.actions[0], ui.actions[1], ui.actions[2], ui.actions[3], ui.actions[4]]}
-              cameraLabel={es ? "Controles de cámara" : "Camera controls"}
-              expandLabel={es ? "Expandir visor" : "Expand viewer"} collapseLabel={es ? "Contraer visor" : "Collapse viewer"} />
-          ) : (
-            <>
-              {sceneFailed ? <div className="studio-error">
-                <span role="status">{ui.fallback}</span>
-                <button type="button" onClick={() => setSceneFailed(false)}>{ui.retry}</button>
-              </div>
-                : <button className="home-button studio-open" type="button" onClick={() => setStarted(true)}>{load3d}</button>}
-            </>
-          )}
-          {!sceneFailed && highlighted.length > 1 && <span className="dealer-glass-feedback" role="status">
-            {active.length} {locale === "es" ? "cristales seleccionados" : "windows selected"}</span>}
-          {!sceneFailed && highlighted.length === 1 &&
-            <span className="dealer-glass-feedback" role="status">{ui.selectedGlass} · {label(active[0])}
-              {typeof windows[active[0]] === "number" && ` · ${windows[active[0]]}%`}
-            </span>}
-        </div>
-        <div className="vehicle-tools">
-          <div className="vehicle-choice showroom-picker" role="group" aria-label={locale === "es" ? "Modelos 3D" : "3D models"}>
-            {showroomModels.map(option => <button key={option.id} type="button" aria-pressed={model.id === option.id}
-              onClick={() => chooseModel(option)}><small>{ui.bodies[bodyTypes.indexOf(option.body)]}</small>{option.title}</button>)}
-          </div>
-          <p>{ui.instruction}</p>
-          <p className="tint-disclaimer showroom-credit">{ui.representative} <a href={model.source}>{model.title} · {model.author}</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · {locale === "es" ? "Adaptado para el visor" : "Adapted for the viewer"}</p>
-          {requested.length > 0 && <button type="button" className="viewer-alternative" onClick={resetTint}>{ui.resetTint}</button>}
-        </div>
-      </div>
-
-      <aside className="studio-plan" ref={plan} aria-labelledby="quote-preview-title" data-panel-open={panelOpen}>
+      <aside className="studio-plan" ref={plan} aria-labelledby="quote-preview-title" data-panel-open={panelOpen} data-step={step}>
         <header hidden={phase !== "edit"}>
           <span className="tint-step-count">{ui.step} {step + 1} {ui.of} {ui.steps.length}</span>
           <h3 id="quote-preview-title">{ui.title}</h3><p>{ui.subtitle}</p>
@@ -315,6 +262,13 @@ export function HomeStudio({ locale, load3d }: {
         <div className="quote-steps-panel">
           <fieldset hidden={step !== 0}>
             <legend>{ui.steps[0]}</legend>
+            {!in3d && bodyPicker}
+            {!in3d && <button type="button" className="viewer-alternative" onClick={() => {
+              setSceneFailed(false);
+              setIn3d(true);
+              document.getElementById("tint-preview")?.focus({ preventScroll: true });
+              document.getElementById("tint-preview")?.scrollIntoView({ block: "start" });
+            }}>{load3d}</button>}
             <VehicleIdentification key={round} locale={locale} identity={vehicle} onChange={next => {
               if (next.year !== vehicle.year || next.make !== vehicle.make || next.model !== vehicle.model) bodyConfirmed.current = false;
               setVehicle(next);
@@ -403,6 +357,44 @@ export function HomeStudio({ locale, load3d }: {
         </>}
         </div>
       </aside>
+      <div className="studio-viewer" id="tint-preview" tabIndex={-1}>
+        <div className="studio-toolbar">
+          <span><ThreeDRotation fontSize="small" aria-hidden="true" /> {ui.tint}</span>
+          <div className="tint-view-modes">
+            {editingGlass && <button type="button" className="viewer-alternative" aria-pressed={showResult}
+              onClick={() => setShowResult(value => !value)}>{es ? "Resultado" : "Result"}</button>}
+            <button type="button" className="viewer-alternative"
+              onClick={() => { setSceneFailed(false); setIn3d(value => !value); }}>{in3d ? (es ? "Vista 2D" : "2D view") : load3d}</button>
+          </div>
+        </div>
+        <div className="studio-stage tint-showroom" id="studio-viewport">
+          {!in3d || sceneFailed ? <VehicleGlassDiagram body={body} panes={supported} active={highlighted} windows={windows}
+            label={label} title={es ? "Vista 2D de cristales" : "2D glass view"} pick={pane => toggleGlass([pane], true)} /> : (
+            <VehicleScene model={model} loadingLabel={es ? "Cargando modelo 3D…" : "Loading 3D model…"} windows={windows} active={highlighted}
+              focusRequest={focusRequest} onPick={pane => toggleGlass([pane], true)} onFailure={() => setSceneFailed(true)}
+              label={ui.label} actions={[ui.actions[0], ui.actions[1], ui.actions[2], ui.actions[3], ui.actions[4]]}
+              cameraLabel={es ? "Controles de cámara" : "Camera controls"}
+              expandLabel={es ? "Expandir visor" : "Expand viewer"} collapseLabel={es ? "Contraer visor" : "Collapse viewer"} />
+          )}
+          {highlighted.length > 1 && <span className="dealer-glass-feedback" role="status">
+            {active.length} {locale === "es" ? "cristales seleccionados" : "windows selected"}</span>}
+          {highlighted.length === 1 &&
+            <span className="dealer-glass-feedback" role="status">{ui.selectedGlass} · {label(active[0])}
+              {typeof windows[active[0]] === "number" && ` · ${windows[active[0]]}%`}
+            </span>}
+        </div>
+        {in3d && sceneFailed && <div className="studio-error studio-diagram-fallback">
+          <span role="status">{ui.fallback}</span>
+          <button type="button" onClick={() => setSceneFailed(false)}>{ui.retry}</button>
+        </div>}
+        <div className="vehicle-tools">
+          {in3d && bodyPicker}
+          <p>{ui.instruction}</p>
+          <p className="tint-disclaimer showroom-credit">{ui.representative} <a href={model.source}>{model.title} · {model.author}</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · {locale === "es" ? "Adaptado para el visor" : "Adapted for the viewer"}</p>
+          {requested.length > 0 && <button type="button" className="viewer-alternative" onClick={resetTint}>{ui.resetTint}</button>}
+        </div>
+      </div>
+
     </div>
   );
 }

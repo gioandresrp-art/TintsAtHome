@@ -75,7 +75,7 @@ export function ConsentBanner({ locale }: { locale: "en" | "es" }) {
   if (!open) return null;
   const choose = (choice: Choice) => { apply(choice); setOpen(false); setDetails(false); };
 
-  return <section className="consent-banner" role="dialog" aria-modal="false" aria-labelledby="consent-title">
+  return <section className="consent-banner" data-expanded={details} role="region" aria-labelledby="consent-title">
     <h2 id="consent-title">{t.title}</h2>
     <p>{t.text} <Link href="/privacy-policy" className="consent-policy">{t.policy}</Link></p>
     {details && <div className="consent-options">

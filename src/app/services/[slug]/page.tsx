@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { getPreferences } from "../../preferences";
 import english from "@/locales/en.json";
 import spanish from "@/locales/es.json";
+import { canonical, siteOrigin } from "../../siteSeo";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -18,6 +19,7 @@ type Props = {
 const findService = (slug: string) => slug === "carwash"
   ? carWashIncludes
   : servicesArray.find(service => service.service === slug);
+const detailingTitle = { es: "Detallado automotriz", en: "Auto detailing" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [{ slug }, { locale }] = await Promise.all([params, getPreferences()]);
@@ -26,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const messages: Record<string, string> = locale === "es" ? { ...english, ...spanish } : english;
   const descriptionKey = service.description || service.benefits[0]?.description;
   return {
-    title: `${messages[service.title]} | Tints At Home`,
+    alternates: canonical(`/services/${slug}`),
+    title: `${slug === "carwash" ? detailingTitle[locale] : messages[service.title]} | Tints At Home`,
     ...(descriptionKey && { description: messages[descriptionKey] }),
   };
 }
@@ -38,13 +41,18 @@ export default async function ServicePage({ params }: Props) {
   const messages: Record<string, string> = locale === "es" ? { ...english, ...spanish } : english;
   const es = locale === "es";
   const isTint = slug === "automotive-tinting";
+  const title = slug === "carwash" ? detailingTitle[locale] : messages[service.title];
   const kind = slug === "residential-tinting" || slug === "commercial-tinting" ? "architecture"
     : slug === "paint-protection-film" || slug === "ceramic-coating" ? "finish" : "vehicle";
   return <main className={"editorial-service editorial-service--" + kind}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      "@context": "https://schema.org", "@type": "Service", name: title,
+      url: canonical(`/services/${slug}`).canonical, provider: { "@id": `${siteOrigin}/#organization`, "@type": "Organization", name: "Tints At Home" },
+    }).replace(/</g, "\\u003c") }} />
     <FloatingButton />
     <section className="editorial-shell editorial-service-hero">
       <div><p className="editorial-kicker">Tints At Home</p>
-        <h1 className="editorial-title">{messages[service.title]}</h1>
+        <h1 className="editorial-title">{title}</h1>
         <p className="editorial-lead">{messages[service.description || service.benefits[0]?.description]}</p>
         <Link className="home-button home-button-primary" href={isTint ? "/#configure" : "#contact"}>
           {isTint ? (es ? "Configurar en 3D" : "Configure in 3D") : (es ? "Solicitar cotización" : "Request a quote")}

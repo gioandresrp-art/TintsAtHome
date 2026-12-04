@@ -106,6 +106,7 @@ export function useQuoteSubmission(onChallengeUsed?: () => void) {
   const send = async ({ contact, marketing = false, service, vehicle, website, locale, turnstile, detailingService = "---", zip = "", flow }: Payload): Promise<string | null> => {
     if (inFlight.current) return null;
     inFlight.current = true;
+    const startedAt = performance.now();
     setSending(true);
     setFailure(null);
     let reference: string | null = null;
@@ -143,7 +144,10 @@ export function useQuoteSubmission(onChallengeUsed?: () => void) {
     }
     if (reference) onChallengeUsed?.();
     // The conversion only with the reference the server returned after the database accepted the request.
-    if (reference) trackLead(reference, { lead_type: vehicle ? "vehicle" : "service", service_type: service, quote_flow: flow, form_locale: locale });
+    if (reference) {
+      track("quote_confirmation_time", { quote_flow: flow, confirmation_ms: Math.round(performance.now() - startedAt) });
+      trackLead(reference, { lead_type: vehicle ? "vehicle" : "service", service_type: service, quote_flow: flow, form_locale: locale });
+    }
     else track("lead_form_error", { quote_flow: flow, error_type: error });
     return reference;
   };

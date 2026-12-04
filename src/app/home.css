@@ -248,5 +248,8 @@ body { background: var(--site-bg); color: var(--site-fg); }
 .consent-actions button:focus-visible, .footer-consent:focus-visible { outline: 2px solid var(--site-focus); outline-offset: 2px; }
 .footer-consent { display: block; color: var(--site-muted); font-size: 13px; line-height: 1.5; margin-block: 8px; text-align: left; }
 .footer-consent:hover { color: var(--site-accent-text); }
-@media (max-width: 890px) { .consent-banner { inset: auto 12px calc(72px + env(safe-area-inset-bottom)) 12px; width: auto; } }
+@media (max-width: 890px) {
+  .consent-banner { position: static; margin: 8px 12px; width: auto; box-shadow: none; }
+  .consent-banner[data-expanded="true"] { position: fixed; inset: auto 12px calc(72px + env(safe-area-inset-bottom)); }
+}
 .consent-policy { color: var(--site-accent-text); text-decoration: underline; white-space: nowrap; }

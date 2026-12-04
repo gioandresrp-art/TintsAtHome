@@ -1,3 +1,4 @@
+import { canonical, isPreview } from "../siteSeo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ const privacyPolicyVersion = "tah-privacy-2026-12-v1";
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getPreferences();
   const title = locale === "es" ? "Política de privacidad | Tints At Home" : "Privacy Policy | Tints At Home";
-  return { title, robots: draft ? { index: false, follow: false } : undefined };
+  return { title, alternates: canonical("/privacy-policy"), description: locale === "es" ? "Conoce c?mo Tints At Home usa los datos de cotizaci?n y c?mo gestionar tus preferencias de privacidad." : "Learn how Tints At Home handles quote information and how to manage your privacy preferences.", robots: draft || isPreview ? { index: false, follow: false } : undefined };
 }
 
 // Privacy contact. The phone and WhatsApp below are the policy's own and intentionally differ from other sections of the site.

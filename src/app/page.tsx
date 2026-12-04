@@ -21,15 +21,17 @@ import spanish from "@/locales/es.json";
 import { getPreferences } from "./preferences";
 import { homeCopy } from "./home-copy";
 import styles from "./home-hero.module.css";
+import { canonical, serviceSlugs, siteOrigin } from "./siteSeo";
 
-const serviceOrder = ["automotive-tinting", "residential-tinting", "commercial-tinting", "paint-protection-film", "ceramic-coating", "carwash"];
+const serviceOrder = serviceSlugs;
 const benefitIcons = [WbSunnyOutlined, ThermostatOutlined, DirectionsCarOutlined];
 const educationIcons = [WbSunnyOutlined, ThermostatOutlined, VisibilityOffOutlined, ShieldOutlined, AirOutlined];
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getPreferences();
   return {
-    title: locale === "es" ? "Tints At Home | Expertos en polarizado" : "Tints at Home | Window Tinting Experts",
+    alternates: canonical("/"),
+    title: locale === "es" ? "Window Tint y protección de pintura | Tints At Home" : "Window Tinting & Paint Protection | Tints At Home",
     description: locale === "es"
       ? "Polarizado automotriz, residencial y comercial, protección de pintura y servicio móvil en Florida. Explora el simulador 3D y solicita una cotización."
       : "Automotive, residential and commercial window tint, paint protection and mobile installation in Florida. Explore our 3D simulator and request a quote.",
@@ -43,6 +45,11 @@ export default async function Home() {
 
   return (
     <main className="home-shell">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "Organization", "@id": `${siteOrigin}/#organization`,
+        name: "Tints At Home", url: siteOrigin, telephone: businessContact.phone.target,
+        sameAs: [businessContact.instagram.href],
+      }).replace(/</g, "\\u003c") }} />
       <section id="home" className={styles.hero} aria-labelledby="home-title">
         <div className={styles.photo}>
           <Image src="/services/tinting.webp" alt="" fill priority sizes="(max-width: 720px) 100vw, 69vw" />

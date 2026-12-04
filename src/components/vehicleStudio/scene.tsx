@@ -38,6 +38,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
   } | null>(null);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [downloadPercent, setDownloadPercent] = useState<number>();
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => { callbacks.current = { onPick, onFailure }; }, [onPick, onFailure]);
@@ -389,8 +390,14 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
         pulse.clear();
         if (original?.src === src) { attach(original.vehicle, selection); return; }
         changingModel = true;
+        setDownloadPercent(undefined);
         setLoading(true);
-        const load = segmented ? loadRealVehicle(src) : loadPreparedVehicle(src, glass);
+        const progress = ({ lengthComputable, loaded, total }: ProgressEvent) => {
+          if (!stopped && request === revision && lengthComputable && total > 0) {
+            setDownloadPercent(Math.min(100, Math.floor(loaded / total * 10) * 10));
+          }
+        };
+        const load = segmented ? loadRealVehicle(src, progress) : loadPreparedVehicle(src, glass, progress);
         load.then(vehicle => {
           if (stopped || request !== revision) { disposeObjects(vehicle.root); return; }
           const previous = original;
@@ -466,7 +473,10 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
   return (
     <div className="vehicle-scene" data-expanded={expanded}>
       <div className="vehicle-canvas" ref={host} role="img" aria-label={label} />
-      {loading && <span className="studio-loading" role="status">{loadingLabel}</span>}
+      {loading && <div className="studio-loading">
+        <span role="status">{loadingLabel}</span>
+        <progress aria-label={loadingLabel} max={100} value={downloadPercent} />
+      </div>}
       {ready && <div className="vehicle-controls" role="group" aria-label={cameraLabel}>
         {actions.map((label, i) => <button type="button" key={label} aria-label={label} title={label}
           className={i > 2 ? "vehicle-rotate" : undefined}

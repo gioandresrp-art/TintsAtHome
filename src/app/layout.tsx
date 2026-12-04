@@ -86,10 +86,10 @@ export default async function RootLayout({
               <TintProvider>
                 <a className="site-skip" href="#main-content">{locale === "es" ? "Ir al contenido" : "Skip to content"}</a>
                 <Navbar locale={locale} theme={theme} />
+                <ConsentBanner locale={locale} />
                 <div id="main-content" tabIndex={-1} className="site-content">{children}</div>
                 {!isStaging && <Analytics />}
                 <Footer locale={locale} />
-                <ConsentBanner locale={locale} />
               </TintProvider>
             </PPFProvider>
           </SwitchProvider>

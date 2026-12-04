@@ -12,6 +12,7 @@ const allowed = new Set([
   "vehicle_body", "glass_count", "film_selected", "installation_type",
   "click_location", "contact_method", "social_type", "social_target", "location",
   "error_type", "challenge_error", "consent_analytics", "consent_ads",
+  "quote_step", "previous_step", "confirmation_ms",
 ]);
 const references = /^TAH-[2-9A-HJ-NP-Z]{6}$/; // the format the database generates
 
