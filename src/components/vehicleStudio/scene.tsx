@@ -39,6 +39,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     relight: (mode: Props["lightingMode"]) => void;
   } | null>(null);
   const [ready, setReady] = useState(false);
+  const [painted, setPainted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [downloadPercent, setDownloadPercent] = useState<number>();
   const [expanded, setExpanded] = useState(false);
@@ -47,18 +48,22 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
   useEffect(() => {
     const container = host.current;
     if (!container) return;
+    const sceneStart = performance.now();
     const mobile = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const low = mobile && memory !== undefined && memory <= 4;
     let renderer: T.WebGLRenderer;
     try {
-      renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "low-power", alpha: false });
+      renderer = new T.WebGLRenderer({ antialias: !low, powerPreference: "low-power", alpha: false });
     } catch {
       callbacks.current.onFailure();
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.35 : 1.7));
+    const webglMs = performance.now() - sceneStart;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : mobile ? 1.35 : 1.7));
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.transmissionResolutionScale = mobile ? .5 : .8;
+    renderer.transmissionResolutionScale = low ? .35 : mobile ? .5 : .8;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
@@ -84,6 +89,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     controls.touches.ONE = T.TOUCH.ROTATE;
     controls.touches.TWO = T.TOUCH.DOLLY_PAN;
 
+    const environmentStart = performance.now();
     const room = new RoomEnvironment();
     const pmrem = new T.PMREMGenerator(renderer);
     const environment = pmrem.fromScene(room, .045);
@@ -91,13 +97,14 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     pmrem.dispose();
     scene.environment = environment.texture;
     scene.environmentIntensity = 1;
+    const environmentMs = performance.now() - environmentStart;
 
     const ambient = new T.HemisphereLight(0xdde7ff, 0x4d4857, 1.25);
     scene.add(ambient);
     const key = new T.DirectionalLight(0xfff3ea, 2.6);
     key.position.set(-4, 7, -6);
     key.castShadow = true;
-    key.shadow.mapSize.setScalar(mobile ? 512 : 1024);
+    key.shadow.mapSize.setScalar(low ? 256 : mobile ? 512 : 1024);
     key.shadow.camera.left = -5;
     key.shadow.camera.right = 5;
     key.shadow.camera.top = 5;
@@ -172,8 +179,11 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     const pulse = new Map<T.LineBasicMaterial, number>();
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const canvas = renderer.domElement;
+    canvas.dataset.quality = low ? "low" : mobile ? "medium" : "high";
+    canvas.dataset.sceneSetup = JSON.stringify({ webglMs, environmentMs, totalMs: performance.now() - sceneStart });
+    let firstVehicleDrawPending = false;
     const render = () => {
-      if (stopped || frame || !visible || document.hidden) return;
+      if (stopped || frame || !car || !visible || document.hidden) return;
       frame = requestAnimationFrame(time => {
         frame = 0;
         if (stopped || !visible || document.hidden) return;
@@ -193,7 +203,15 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
           material.opacity = 1 - .18 * Math.max(0, progress);
           if (progress === 1) pulse.delete(material);
         }
+        const measureFirstDraw = firstVehicleDrawPending && !changingModel;
+        const drawStart = measureFirstDraw ? performance.now() : 0;
         renderer.render(scene, camera);
+        if (measureFirstDraw) {
+          canvas.dataset.firstVehicleDraw = String(performance.now());
+          canvas.dataset.firstVehicleDrawMs = String(performance.now() - drawStart);
+          firstVehicleDrawPending = false;
+          setPainted(true);
+        }
         canvas.dataset.drawCalls = String(renderer.info.render.calls);
         canvas.dataset.triangles = String(renderer.info.render.triangles);
         if (motion || lighting || pulse.size) render();
@@ -401,24 +419,38 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     };
     runtime.current = {
       replace(selection) {
-        const { src, glass, segmented } = selection;
+        const { src, optimizedSrc, glass, segmented } = selection;
         const request = ++revision;
         cancelMotion();
         pulse.clear();
         if (original?.src === src) { attach(original.vehicle, selection); return; }
         changingModel = true;
+        delete canvas.dataset.firstVehicleDraw;
+        delete canvas.dataset.firstVehicleDrawMs;
+        const loadStart = performance.now();
+        let downloadEnd: number | undefined;
+        firstVehicleDrawPending = true;
         setDownloadPercent(undefined);
         setLoading(true);
         const progress = ({ lengthComputable, loaded, total }: ProgressEvent) => {
           if (!stopped && request === revision && lengthComputable && total > 0) {
             setDownloadPercent(Math.min(100, Math.floor(loaded / total * 10) * 10));
+            if (loaded === total) downloadEnd = performance.now();
           }
         };
-        const load = segmented ? loadRealVehicle(src, progress) : loadPreparedVehicle(src, glass, progress);
+        const loadVariant = (url: string) => segmented ? loadRealVehicle(url, progress) : loadPreparedVehicle(url, glass, progress);
+        const load = optimizedSrc ? loadVariant(optimizedSrc).catch(error => {
+          if (stopped || request !== revision) throw error;
+          downloadEnd = undefined;
+          setDownloadPercent(undefined);
+          return loadVariant(src);
+        }) : loadVariant(src);
         load.then(vehicle => {
           if (stopped || request !== revision) { disposeObjects(vehicle.root); return; }
           const previous = original;
+          const attachStart = performance.now();
           attach(vehicle, selection);
+          canvas.dataset.modelTiming = JSON.stringify({ loadStart, downloadEnd, attachStart, attachedAt: performance.now() });
           original = { src, vehicle };
           if (previous) disposeObjects(previous.vehicle.root);
         }).catch(() => {
@@ -497,7 +529,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
   useEffect(() => { if (ready) runtime.current?.relight(lightingMode); }, [ready, lightingMode]);
 
   return (
-    <div className="vehicle-scene" data-expanded={expanded}>
+    <div className="vehicle-scene" data-expanded={expanded} data-painted={painted}>
       <div className="vehicle-canvas" ref={host} role="img" aria-label={label} />
       {loading && <div className="studio-loading">
         <span role="status">{loadingLabel}</span>

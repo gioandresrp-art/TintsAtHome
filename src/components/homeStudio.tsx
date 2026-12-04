@@ -376,8 +376,9 @@ export function HomeStudio({ locale, load3d }: {
           </div>
         </div>
         <div className="studio-stage tint-showroom" id="studio-viewport">
-          {!in3d || sceneFailed ? <VehicleGlassDiagram body={body} panes={supported} active={highlighted} windows={windows}
-            label={label} title={es ? "Vista 2D de cristales" : "2D glass view"} pick={pane => toggleGlass([pane], true)} /> : (
+          <VehicleGlassDiagram body={body} panes={supported} active={highlighted} windows={windows}
+            label={label} title={es ? "Vista 2D de cristales" : "2D glass view"} pick={pane => toggleGlass([pane], true)} />
+          {in3d && !sceneFailed && (
             <VehicleScene model={model} lightingMode={studioLight} loadingLabel={es ? "Cargando modelo 3D…" : "Loading 3D model…"} windows={showOriginal ? {} : windows} active={highlighted}
               focusRequest={focusRequest} onPick={pane => toggleGlass([pane], true)} onFailure={() => setSceneFailed(true)}
               label={ui.label} actions={[ui.actions[0], ui.actions[1], ui.actions[2], ui.actions[3], ui.actions[4]]}
