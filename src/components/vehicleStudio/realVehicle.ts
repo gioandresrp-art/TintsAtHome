@@ -31,9 +31,31 @@ function geometryChecksum(position: T.BufferAttribute, index: T.BufferAttribute)
   return hash >>> 0;
 }
 
-export async function loadRealVehicle(src: string, progress: (event: ProgressEvent) => void): Promise<Vehicle> {
-  const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src, progress);
+type LoadOptions = {
+  signal: AbortSignal;
+  onDownload: () => void;
+};
+
+async function fetchScene(src: string, { signal, onDownload }: LoadOptions) {
+  const [response, { MeshoptDecoder }] = await Promise.all([
+    fetch(src, { signal }),
+    import("three/addons/libs/meshopt_decoder.module.js"),
+  ]);
+  if (!response.ok) throw new Error("Vehicle model request failed");
+  const buffer = await response.arrayBuffer();
+  onDownload();
+  if (signal.aborted) throw new DOMException("Vehicle model request aborted", "AbortError");
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(buffer, new URL(".", response.url).href);
+  if (signal.aborted) {
+    disposeObjects(scene);
+    throw new DOMException("Vehicle model request aborted", "AbortError");
+  }
+  return scene;
+}
+
+export async function loadRealVehicle(src: string, options: LoadOptions): Promise<Vehicle> {
+  const scene = await fetchScene(src, options);
   const glass = new Map<Pane, T.Mesh<T.BufferGeometry, T.MeshPhysicalMaterial>>();
   try {
     const sources: T.Mesh<T.BufferGeometry, T.MeshPhysicalMaterial>[] = [];
@@ -57,7 +79,10 @@ export async function loadRealVehicle(src: string, progress: (event: ProgressEve
 
     for (const source of sources) {
       for (const [name, from, to] of partition[source.name].spans) {
-        const geometry = source.geometry.clone();
+        const geometry = new T.BufferGeometry();
+        for (const [attribute, data] of Object.entries(source.geometry.attributes)) {
+          geometry.setAttribute(attribute, data);
+        }
         geometry.setIndex(new T.BufferAttribute(source.geometry.index!.array.slice(from * 3, to * 3), 1));
         const material = source.material.clone();
         material.name = name;
@@ -93,9 +118,8 @@ export async function loadRealVehicle(src: string, progress: (event: ProgressEve
   }
 }
 
-export async function loadPreparedVehicle(src: string, expected: readonly Pane[], progress: (event: ProgressEvent) => void): Promise<Vehicle> {
-  const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src, progress);
+export async function loadPreparedVehicle(src: string, expected: readonly Pane[], options: LoadOptions): Promise<Vehicle> {
+  const scene = await fetchScene(src, options);
   const glass: Vehicle["glass"] = new Map();
   const replaced = new Set<T.Material>();
   try {

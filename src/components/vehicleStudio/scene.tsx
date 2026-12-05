@@ -172,6 +172,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     let appearance: Pick<Props, "windows" | "active"> = { windows: {}, active: [] };
     let frame = 0;
     let stopped = false;
+    let modelDownload: AbortController | undefined;
     let visible = true;
     let motion: { start: number; advance: ReturnType<typeof cameraTransition> } | null = null;
     let requestedFocus: FocusRequest = {};
@@ -437,6 +438,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
       replace(selection) {
         const { src, optimizedSrc, glass, segmented } = selection;
         const request = ++revision;
+        modelDownload?.abort();
         cancelMotion();
         pulse.clear();
         if (original?.src === src) { attach(original.vehicle, selection); return; }
@@ -448,13 +450,13 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
         firstVehicleDrawPending = true;
         setDownloadPercent(undefined);
         setLoading(true);
-        const progress = ({ lengthComputable, loaded, total }: ProgressEvent) => {
-          if (!stopped && request === revision && lengthComputable && total > 0) {
-            setDownloadPercent(Math.min(100, Math.floor(loaded / total * 10) * 10));
-            if (loaded === total) downloadEnd = performance.now();
-          }
-        };
-        const loadVariant = (url: string) => segmented ? loadRealVehicle(url, progress) : loadPreparedVehicle(url, glass, progress);
+        const { signal } = modelDownload = new AbortController();
+        const options = { signal, onDownload: () => {
+          if (signal.aborted) return;
+          downloadEnd = performance.now();
+          setDownloadPercent(100);
+        } };
+        const loadVariant = (url: string) => segmented ? loadRealVehicle(url, options) : loadPreparedVehicle(url, glass, options);
         const load = optimizedSrc ? loadVariant(optimizedSrc).catch(error => {
           if (stopped || request !== revision) throw error;
           downloadEnd = undefined;
@@ -510,6 +512,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
 
     return () => {
       stopped = true;
+      modelDownload?.abort();
       reveal?.cancel();
       cancelAnimationFrame(frame);
       runtime.current = null;

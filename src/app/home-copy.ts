@@ -1,7 +1,9 @@
 export const homeCopy = {
   en: {
     heroTitle: ["Window Tint.", "Redefined."],
-    heroQuote: "Customize Your Tint",
+    heroQuote: "Start a Quote",
+    heroShowroom: "See Window Tint in 3D",
+    heroShowroomNote: "See how your tint could look before installation.",
     heroServices: ["Automotive", "Residential", "Commercial"],
     tagline: "Beat the heat. Elevate your drive.",
     explore: "Explore Our Services",
@@ -53,7 +55,9 @@ export const homeCopy = {
   },
   es: {
     heroTitle: ["Window Tint.", "A otro nivel."],
-    heroQuote: "Personaliza tus vidrios",
+    heroQuote: "Iniciar cotización",
+    heroShowroom: "Ver Window Tint en 3D",
+    heroShowroomNote: "Visualiza cómo quedaría tu vehículo antes de instalar el Window Tint.",
     heroServices: ["Automotriz", "Residencial", "Comercial"],
     tagline: "Menos calor. Más comodidad. Mayor protección.",
     explore: "Explora nuestros servicios",

@@ -43,6 +43,8 @@ export function HomeStudio({ locale, load3d }: {
   const [installation, setInstallation] = useState<number | null>(null);
   const [zip, setZip] = useState(() => readQuoteSession().zip);
   const [sceneFailed, setSceneFailed] = useState(false);
+  const showroom = useRef<HTMLDivElement>(null);
+  const handledShowroomLink = useRef(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const plan = useRef<HTMLElement>(null);
   // Contact details live in memory only, so they can be reused for another request during this visit.
@@ -178,6 +180,34 @@ export function HomeStudio({ locale, load3d }: {
     setFocusRequest({});
   };
 
+  const openShowroom = useCallback(() => {
+    if (step === 0 && !bodyConfirmed.current && !vehicle.year && !vehicle.make && !vehicle.model && Object.keys(windows).length === 0) {
+      setModel(showroomModelForBody("sedan"));
+    }
+    setSceneFailed(false);
+    setIn3d(true);
+  }, [step, vehicle.year, vehicle.make, vehicle.model, windows]);
+
+  useEffect(() => {
+    const enterFromHome = () => {
+      if (window.location.hash !== "#showroom-3d") return;
+      handledShowroomLink.current = true;
+      openShowroom();
+      showroom.current?.focus({ preventScroll: true });
+    };
+    const reopen = (event: MouseEvent) => {
+      if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+        && event.target instanceof Element && event.target.closest('a[href="#showroom-3d"]')) enterFromHome();
+    };
+    if (!handledShowroomLink.current) enterFromHome();
+    window.addEventListener("hashchange", enterFromHome);
+    document.addEventListener("click", reopen);
+    return () => {
+      window.removeEventListener("hashchange", enterFromHome);
+      document.removeEventListener("click", reopen);
+    };
+  }, [openShowroom]);
+
   const editingGlass = (step === 1 || step === 2) && active.length > 0;
   const highlighted = editingGlass && !showResult && !(in3d && showOriginal) ? active : [];
   const es = locale === "es";
@@ -272,10 +302,9 @@ export function HomeStudio({ locale, load3d }: {
             <legend>{ui.steps[0]}</legend>
             {!in3d && bodyPicker}
             {!in3d && <button type="button" className="viewer-alternative" onClick={() => {
-              setSceneFailed(false);
-              setIn3d(true);
-              document.getElementById("tint-preview")?.focus({ preventScroll: true });
-              document.getElementById("tint-preview")?.scrollIntoView({ block: "start" });
+              openShowroom();
+              showroom.current?.focus({ preventScroll: true });
+              showroom.current?.scrollIntoView({ block: "start" });
             }}>{load3d}</button>}
             <VehicleIdentification key={round} locale={locale} identity={vehicle} onChange={next => {
               if (next.year !== vehicle.year || next.make !== vehicle.make || next.model !== vehicle.model) bodyConfirmed.current = false;
@@ -365,14 +394,15 @@ export function HomeStudio({ locale, load3d }: {
         </>}
         </div>
       </aside>
-      <div className="studio-viewer" id="tint-preview" tabIndex={-1}>
+      <div className="studio-viewer" id="tint-preview" tabIndex={-1} ref={showroom}>
+        <span id="showroom-3d" className="studio-entry-anchor" aria-hidden="true" />
         <div className="studio-toolbar">
           <span><ThreeDRotation fontSize="small" aria-hidden="true" /> {es ? "Showroom de cristales" : "Window tint showroom"}</span>
           <div className="tint-view-modes">
             {editingGlass && <button type="button" className="viewer-alternative" aria-pressed={showResult}
               onClick={() => { setShowOriginal(false); setShowResult(value => !value); }}>{es ? "Resultado" : "Result"}</button>}
             <button type="button" className="viewer-alternative studio-view-toggle"
-              onClick={() => { setSceneFailed(false); setIn3d(value => !value); }}>{in3d ? (es ? "Vista 2D" : "2D view") : load3d}</button>
+              onClick={() => { if (in3d) setIn3d(false); else openShowroom(); }}>{in3d ? (es ? "Vista 2D" : "2D view") : load3d}</button>
           </div>
         </div>
         <div className="studio-stage tint-showroom" id="studio-viewport">

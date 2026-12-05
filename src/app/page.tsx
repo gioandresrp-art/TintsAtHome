@@ -58,7 +58,13 @@ export default async function Home() {
           <div className={styles.intro}>
             <h1 id="home-title">{copy.heroTitle.map(line => <span key={line}>{line}</span>)}</h1>
             <p>{copy.tagline}</p>
-            <a className="home-button home-button-primary" href="#configure">{copy.heroQuote}<ArrowOutward aria-hidden="true" fontSize="small" /></a>
+            <div className={styles.actions}>
+              <a className="home-button home-button-primary" href="#showroom-3d" aria-describedby="hero-showroom-note">
+                {copy.heroShowroom}<ArrowOutward aria-hidden="true" fontSize="small" />
+              </a>
+              <a className="home-button home-button-ghost" href="#configure">{copy.heroQuote}</a>
+            </div>
+            <p id="hero-showroom-note" className={styles.showroomNote}>{copy.heroShowroomNote}</p>
           </div>
           <nav className={styles.services} aria-label={copy.explore}>
             {serviceOrder.slice(0, 3).map((slug, index) => (

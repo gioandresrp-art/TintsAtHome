@@ -81,6 +81,19 @@
   min-height: 52px;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.intro .showroomNote {
+  margin-block: 12px 0;
+  color: #e4e4e6;
+  font-size: 14px;
+}
+
 .services {
   display: flex;
   flex-wrap: wrap;

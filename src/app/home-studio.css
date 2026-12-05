@@ -47,6 +47,7 @@ html[data-theme="light"] .brand-mark--theme .brand-mark-light { display: block; 
 .studio-intro h2 { text-wrap: pretty; }
 .studio-grid { grid-template-columns: minmax(0, 2.4fr) minmax(295px, 1fr); gap: clamp(12px, 1.5vw, 22px); }
 .studio-viewer { border-radius: 18px; }
+.studio-entry-anchor { display: block; scroll-margin-top: 86px; }
 .studio-toolbar { background: #121212; color: #fff; min-height: 66px; }
 .studio-toolbar span { color: #e5e5e5; letter-spacing: .12em; text-transform: uppercase; }
 .studio-toolbar span svg { color: #ff4b53; }
