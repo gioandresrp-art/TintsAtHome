@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { validateQuote } from "@/service/quoteInput";
 import { forwardToIntake, mockReference } from "@/service/quoteDelivery";
+import { isQuoteDemo } from "@/service/quoteEnvironment";
 
 export const runtime = "nodejs";
 
@@ -44,9 +45,7 @@ async function readPayload(request: NextRequest): Promise<unknown> {
  * which applies the rate limits, verifies Turnstile and stores the lead with its notification in one transaction.
  */
 export async function POST(request: NextRequest) {
-  // Preview deployments never write to the production app unless they are explicitly pointed at a test intake.
-  const preview = process.env.TINTS_STAGING === "1" || process.env.VERCEL_ENV === "preview";
-  if (preview && process.env.TINTS_INTAKE_ALLOW_PREVIEW !== "1") return reply(503);
+  if (isQuoteDemo) return reply(503);
   const host = request.headers.get("host");
   const origin = request.headers.get("origin");
   const protocol = process.env.VERCEL ? "https:" : request.nextUrl.protocol;

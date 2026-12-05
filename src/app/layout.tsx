@@ -16,6 +16,8 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { PPFProvider } from "@/context/ppf";
 import { ConsentBanner } from "@/components/consent";
+import { QuoteDemoProvider } from "@/components/turnstileChallenge";
+import { isQuoteDemo } from "@/service/quoteEnvironment";
 import { consentDefaultsScript } from "@/utils/consentDefaults";
 
 export const viewport: Viewport = {
@@ -87,7 +89,9 @@ export default async function RootLayout({
                 <a className="site-skip" href="#main-content">{locale === "es" ? "Ir al contenido" : "Skip to content"}</a>
                 <Navbar locale={locale} theme={theme} />
                 <ConsentBanner locale={locale} />
-                <div id="main-content" tabIndex={-1} className="site-content">{children}</div>
+                <div id="main-content" tabIndex={-1} className="site-content">
+                  <QuoteDemoProvider demo={isQuoteDemo}>{children}</QuoteDemoProvider>
+                </div>
                 {!isStaging && <Analytics />}
                 <Footer locale={locale} />
               </TintProvider>

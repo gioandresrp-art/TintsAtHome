@@ -93,7 +93,7 @@ export function useQuoteSubmission(onChallengeUsed?: () => void) {
   const [failure, setFailure] = useState<Failure | null>(null);
 
   const send = async ({ contact, marketing = false, service, vehicle, website, locale, turnstile, detailingService = "---", zip = "", flow }: Payload): Promise<string | null> => {
-    if (inFlight.current) return null;
+    if (inFlight.current || !turnstile) return null;
     inFlight.current = true;
     const startedAt = performance.now();
     setSending(true);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import WhatsApp from "@mui/icons-material/WhatsApp";
 import { businessContact } from "@/businessContact";
 import { track } from "@/utils/analytics";
@@ -14,6 +14,10 @@ type Api = {
 type Status = "idle" | "loading" | "ready" | "failed";
 
 const siteKey = process.env.NEXT_PUBLIC_TINTS_TURNSTILE_SITE_KEY?.trim() ?? "";
+const QuoteDemoContext = createContext(false);
+export function QuoteDemoProvider({ demo, children }: { demo: boolean; children: ReactNode }) {
+  return <QuoteDemoContext.Provider value={demo}>{children}</QuoteDemoContext.Provider>;
+}
 const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 export const turnstileAction = "web_quote";
 const api = () => (window as Window & { turnstile?: Api }).turnstile;
@@ -34,8 +38,10 @@ function loadScript(): Promise<void> {
 
 const copy = {
   es: { checking: "Verificando que eres una persona…", failed: "No pudimos completar la verificación de seguridad.",
+    demo: "Entorno de demostración. Puedes revisar tu configuración, pero aquí no se envían cotizaciones.",
     retry: "Reintentar verificación", fallback: "O escríbenos por WhatsApp", missing: "La verificación de seguridad no está disponible." },
   en: { checking: "Checking that you're a person…", failed: "We couldn't complete the security check.",
+    demo: "Demo environment. You can review your configuration, but quote requests are disabled here.",
     retry: "Retry verification", fallback: "Or message us on WhatsApp", missing: "The security check is unavailable." },
 };
 
@@ -45,6 +51,7 @@ const copy = {
  * Error 600010 and other client failures are retried by Cloudflare first, then offered as a manual retry with a WhatsApp fallback.
  */
 export function useTurnstile(locale: Locale, active: boolean) {
+  const demo = useContext(QuoteDemoContext);
   const host = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
   const [token, setToken] = useState("");
@@ -52,7 +59,7 @@ export function useTurnstile(locale: Locale, active: boolean) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!active || !siteKey || !host.current) return;
+    if (demo || !active || !siteKey || !host.current) return;
     let cancelled = false;
     setStatus("loading");
     loadScript().then(() => {
@@ -78,7 +85,7 @@ export function useTurnstile(locale: Locale, active: boolean) {
       widget.current = undefined;
       setToken("");
     };
-  }, [active, locale, attempt]);
+  }, [active, locale, attempt, demo]);
 
   /** A token is single use: after any answer from the server that consumed it, ask for a new one. */
   const reset = useCallback(() => {
@@ -88,7 +95,7 @@ export function useTurnstile(locale: Locale, active: boolean) {
   }, []);
 
   const t = copy[locale];
-  const element = !active ? null : <div className="quote-challenge">
+  const element = !active ? null : demo ? <p className="quote-challenge-status" role="status">{t.demo}</p> : <div className="quote-challenge">
     <div ref={host} />
     {!siteKey ? <p role="status">{t.missing}</p>
       : status === "failed" ? <div className="quote-challenge-failed" role="alert">
@@ -99,5 +106,5 @@ export function useTurnstile(locale: Locale, active: boolean) {
       : !token ? <p className="quote-challenge-status" role="status">{t.checking}</p> : null}
   </div>;
 
-  return { token, reset, element, enabled: Boolean(siteKey) };
+  return { token: demo ? "" : token, reset, element, enabled: !demo && Boolean(siteKey) };
 }

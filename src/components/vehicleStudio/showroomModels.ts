@@ -20,7 +20,7 @@ export type ShowroomModel = {
 
 export const showroomModels: readonly ShowroomModel[] = [
   {
-    id: "g-wagon", body: "suv", src: "/models/mercedes_g_wagon.glb", title: "Mercedes G Wagon", author: "GT Cars",
+    id: "g-wagon", body: "suv", src: "/models/mercedes_g_wagon.glb", title: "Mercedes G Wagon", author: "Mona x Supercars (Car2022)",
     optimizedSrc: "/models/mercedes_g_wagon.web.glb",
     source: "https://sketchfab.com/3d-models/mercedes-g-wagon-46e4138a69604e348058b91c58cd488f",
     make: "mercedes", matches: /g[ -]?(class|wagon|55|63)/i, glass: extendedGlass, segmented: true,
