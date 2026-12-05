@@ -64,7 +64,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.transmissionResolutionScale = low ? .35 : mobile ? .5 : .8;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     container.appendChild(renderer.domElement);
@@ -404,6 +404,22 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
       if (previous && previous !== original?.vehicle) disposeObjects(previous.root);
       car = vehicle;
       changingModel = false;
+      if (mobile) {
+        // Keep the interior visible with alpha blending and environment
+        // reflections. Refractive materials require a second scene pass.
+        const seen = new Set<T.Material>();
+        car.root.traverse(object => {
+          if (!(object instanceof T.Mesh)) return;
+          for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+            if (seen.has(material) || !(material instanceof T.MeshPhysicalMaterial) || material.transmission === 0) continue;
+            seen.add(material);
+            material.transmission = 0;
+            material.transparent = true;
+            material.depthWrite = false;
+            material.needsUpdate = true;
+          }
+        });
+      }
       scene.add(car.root);
       renderer.shadowMap.needsUpdate = true;
       canvas.dataset.body = selection.body;
