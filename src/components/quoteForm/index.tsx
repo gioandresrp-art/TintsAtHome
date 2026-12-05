@@ -66,6 +66,8 @@ export const QuoteForm = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting.current || status === "success") return;
+    const turnstile = submitQuote ? "" : challenge.takeToken();
+    if (!submitQuote && !turnstile) return;
     submitting.current = true;
     setStatus("loading");
     try {
@@ -73,7 +75,7 @@ export const QuoteForm = ({
       if (submitQuote) await submitQuote(form, website);
       else {
         const accepted = await submission.send({ website: typeof website === "string" ? website : "", vehicle, locale: language, zip,
-          turnstile: challenge.token, flow: "contact_form", marketing, service: form.tintingService as ServiceValue, detailingService: form.detailingService,
+          turnstile, flow: "contact_form", marketing, service: form.tintingService as ServiceValue, detailingService: form.detailingService,
           contact: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone,
             message: [form.message.trim(), requestDetails].filter(Boolean).join("\n\n") } });
         if (!accepted) throw new Error("Quote request failed");

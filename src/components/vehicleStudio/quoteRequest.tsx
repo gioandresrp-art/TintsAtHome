@@ -120,18 +120,16 @@ export function useQuoteSubmission(onChallengeUsed?: () => void) {
       } else {
         error = response.status === 400 ? "invalid" : response.status === 429 ? "busy" : response.status === 403 ? "challenge" : "unavailable";
         setFailure(error);
-        // The server evaluated the challenge: a rejected or changed request needs a fresh token (and, if changed, a new ID).
         if (response.status === 409) attempt.current = null;
-        if ([400, 403, 409].includes(response.status)) onChallengeUsed?.();
       }
     } catch {
-      // Network failure or timeout: keep the request ID and the token. Cloudflare's idempotency key accepts the same token again.
+      // Keep the request ID. The server may have received the request before the connection failed.
       setFailure("unavailable");
     } finally {
       inFlight.current = false;
       setSending(false);
     }
-    if (reference) onChallengeUsed?.();
+    if (!reference) onChallengeUsed?.();
     // The conversion only with the reference the server returned after the database accepted the request.
     if (reference) {
       track("quote_confirmation_time", { quote_flow: flow, confirmation_ms: Math.round(performance.now() - startedAt) });
@@ -241,7 +239,10 @@ export function AnotherQuote({ locale, contact, onContact, onAutomotive, onCance
     </div>
     {service && <form className="quote-another-form" aria-busy={sending} onSubmit={async event => {
       event.preventDefault();
-      const reference = await send({ contact, marketing: contact.marketing, service, website: honeypot.current?.value ?? "", locale, turnstile: challenge.token, zip,
+      if (sending) return;
+      const turnstile = challenge.takeToken();
+      if (!turnstile) return;
+      const reference = await send({ contact, marketing: contact.marketing, service, website: honeypot.current?.value ?? "", locale, turnstile, zip,
         flow: "another_service" });
       if (reference) onSent(reference);
     }}>

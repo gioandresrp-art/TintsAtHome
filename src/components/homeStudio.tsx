@@ -230,9 +230,11 @@ export function HomeStudio({ locale, load3d }: {
     ...(contactComplete(contact) ? [] : [{ text: rq.missingContact, edit: 3 }]),
   ];
   const submitQuote = async () => {
-    if (missing.length || submission.sending || !challenge.token) return;
+    if (missing.length || submission.sending) return;
+    const turnstile = challenge.takeToken();
+    if (!turnstile) return;
     const accepted = await submission.send({ contact, marketing: contact.marketing, service: "Automotive Tinting", vehicle: selection, website: honeypot.current?.value ?? "",
-      locale, turnstile: challenge.token, flow: "configurator" });
+      locale, turnstile, flow: "configurator" });
     if (accepted) finish(accepted);
   };
   const [round, setRound] = useState(0);
