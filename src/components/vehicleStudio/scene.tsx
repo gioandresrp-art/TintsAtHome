@@ -183,6 +183,24 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
     canvas.dataset.quality = low ? "low" : mobile ? "medium" : "high";
     canvas.dataset.sceneSetup = JSON.stringify({ webglMs, environmentMs, totalMs: performance.now() - sceneStart });
     let firstVehicleDrawPending = false;
+    const intersectsViewport = () => {
+      const bounds = container.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.right > 0
+        && bounds.top < window.innerHeight && bounds.left < window.innerWidth;
+    };
+    const drawVehicle = () => {
+      const measureFirstDraw = firstVehicleDrawPending && !changingModel;
+      const drawStart = measureFirstDraw ? performance.now() : 0;
+      renderer.render(scene, camera);
+      if (measureFirstDraw) {
+        canvas.dataset.firstVehicleDraw = String(performance.now());
+        canvas.dataset.firstVehicleDrawMs = String(performance.now() - drawStart);
+        firstVehicleDrawPending = false;
+        setPainted(true);
+      }
+      canvas.dataset.drawCalls = String(renderer.info.render.calls);
+      canvas.dataset.triangles = String(renderer.info.render.triangles);
+    };
     const render = () => {
       if (stopped || frame || !car || !visible || document.hidden) return;
       frame = requestAnimationFrame(time => {
@@ -204,17 +222,7 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
           material.opacity = 1 - .18 * Math.max(0, progress);
           if (progress === 1) pulse.delete(material);
         }
-        const measureFirstDraw = firstVehicleDrawPending && !changingModel;
-        const drawStart = measureFirstDraw ? performance.now() : 0;
-        renderer.render(scene, camera);
-        if (measureFirstDraw) {
-          canvas.dataset.firstVehicleDraw = String(performance.now());
-          canvas.dataset.firstVehicleDrawMs = String(performance.now() - drawStart);
-          firstVehicleDrawPending = false;
-          setPainted(true);
-        }
-        canvas.dataset.drawCalls = String(renderer.info.render.calls);
-        canvas.dataset.triangles = String(renderer.info.render.triangles);
+        drawVehicle();
         if (motion || lighting || pulse.size) render();
       });
     };
@@ -469,6 +477,14 @@ export default function VehicleScene({ model, windows, active, onPick, onFailure
           const attachStart = performance.now();
           attach(vehicle, selection);
           canvas.dataset.modelTiming = JSON.stringify({ loadStart, downloadEnd, attachStart, attachedAt: performance.now() });
+          // A hash navigation may reposition the viewer before the intersection
+          // observer delivers its next entry. Paint once if it is on screen now.
+          if (firstVehicleDrawPending && !document.hidden && intersectsViewport()) {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            drawVehicle();
+            if (motion || lighting || pulse.size) render();
+          }
           original = { src, vehicle };
           if (previous) disposeObjects(previous.vehicle.root);
         }).catch(() => {
